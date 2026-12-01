@@ -1,0 +1,208 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ClientPaper, Icon, Logo, SignaturePad } from "../components";
+import { useApp } from "../store";
+import { configured, fn, sb } from "../lib/supabase";
+import { dname, today, perLbl } from "../lib/util";
+import { LANGS } from "../lib/strings";
+import type { Role } from "../lib/types";
+import { IssueLink } from "./Hours";
+import { RoomRowLink, useRooms } from "./Chat";
+
+// ---------- Home ----------
+export function Home() {
+  const { t, lang, me, issues } = useApp();
+  const [logged, setLogged] = useState<boolean | null>(null);
+  const { rooms } = useRooms();
+  useEffect(() => {
+    sb.from("day_entries").select("id").eq("user_id", me!.id).eq("work_date", today()).then(({ data }) => setLogged(!!data?.length));
+  }, [me]);
+  const active = issues.filter((i) => i.status !== "fixed");
+  const mine = issues.filter((i) => i.reported_by === me!.id).slice(0, 3);
+  const list = me!.role === "mechanic" ? active : mine.length ? mine : active.slice(0, 3);
+  const company = rooms.find((r) => r.kind === "company");
+  return (
+    <>
+      <div className="hero">
+        <Logo big />
+        <div className="hi"><b>{t("hello")}, {me!.full_name.split(" ")[0]}</b><small>{dname(today(), lang, { weekday: "long", day: "numeric", month: "long" })}</small></div>
+      </div>
+      <div className="stripe" style={{ margin: "0 -16px" }} />
+      {logged !== null && <div className={"status " + (logged ? "ok" : "bad")}>{logged ? "✓" : "!"} {logged ? t("logged") : t("notLogged")}</div>}
+      <div className="tiles">
+        <Link className="tile y" to="/today"><Icon name="today" /><b>{t("quickLog")}</b></Link>
+        <Link className="tile k" to="/report"><Icon name="issues" /><b>{t("quickIssue")}</b></Link>
+        <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>
+      </div>
+      {company && (<><h2>{t("chat")}</h2><div className="list"><RoomRowLink r={company} /></div></>)}
+      <h2>{me!.role === "mechanic" ? t("openIss") : t("issues")}</h2>
+      <div className="list">{list.length ? list.map((i) => <IssueLink key={i.id} id={i.id} />) : <p className="sub">{t("noIssues")}</p>}</div>
+    </>
+  );
+}
+
+// ---------- Login ----------
+export function Login() {
+  const { t, lang, setLang } = useApp();
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [usePw, setUsePw] = useState(false);
+  const [msg, setMsg] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg("");
+    if (usePw) {
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw });
+      if (error) setMsg(t("loginFailed"));
+    } else {
+      const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin } });
+      setMsg(error ? t("loginFailed") : t("linkSent"));
+    }
+  };
+  return (
+    <div className="hero" style={{ minHeight: "100svh", margin: 0, justifyContent: "flex-start", gap: 28 }}>
+      <Logo big />
+      <form className="card" onSubmit={submit} style={{ position: "relative", zIndex: 2 }}>
+        <h1>{t("signIn")}</h1>
+        {!configured && <p className="note" style={{ color: "var(--red)" }}>VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing</p>}
+        <label className="f" htmlFor="em">{t("email")}</label>
+        <input type="text" id="em" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {usePw && (<><label className="f" htmlFor="pw">{t("password")}</label><input type="password" id="pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: "100%", fontSize: 16, padding: "11px 12px", border: "1.5px solid var(--line)", borderRadius: 10, minHeight: 46 }} /></>)}
+        <button className="btn dark" type="submit" disabled={!email.includes("@")}>{usePw ? t("signIn") : t("sendLink")}</button>
+        <button className="linkbtn" type="button" style={{ marginTop: 10 }} onClick={() => setUsePw(!usePw)}>{usePw ? t("useLink") : t("usePassword")}</button>
+        {msg && <p className="note">{msg}</p>}
+        <div className="seg" style={{ marginTop: 14 }}>{LANGS.map((l) => <button type="button" key={l} className={"chip" + (l === lang ? " on" : "")} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+      </form>
+    </div>
+  );
+}
+
+// ---------- Office: people, sites, machines ----------
+export function People() {
+  const { t, people, sites, machines, toast, reload } = useApp();
+  const [inv, setInv] = useState({ email: "", full_name: "", role: "worker" as Role, lang: "fi" });
+  const [site, setSite] = useState({ name: "", client_name: "", client_email: "", sign_period: "month" });
+  const [mach, setMach] = useState({ code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" });
+  const { me } = useApp();
+  const invite = async () => {
+    try {
+      await fn("invite-user", inv);
+      toast("✓ " + t("inviteSent"));
+      setInv({ ...inv, email: "", full_name: "" });
+      reload();
+    } catch (e) {
+      toast(t("error") + " " + ((e as Error).message || ""));
+    }
+  };
+  const addSite = async () => {
+    const { error } = await sb.from("sites").insert({ ...site, company_id: me!.company_id, client_name: site.client_name || null, client_email: site.client_email || null });
+    toast(error ? t("error") : "✓ " + t("added"));
+    if (!error) { setSite({ name: "", client_name: "", client_email: "", sign_period: "month" }); reload(); }
+  };
+  const addMachine = async () => {
+    const h = +mach.hours || 0;
+    const { error } = await sb.from("machines").insert({ ...mach, company_id: me!.company_id, hours: h, last_service_hours: h, service_every: +mach.service_every || 500 });
+    toast(error ? t("error") : "✓ " + t("added"));
+    if (!error) { setMach({ code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" }); reload(); }
+  };
+  const inp = (v: string, f: (s: string) => void, id: string, label: string) => (
+    <><label className="f" htmlFor={id}>{label}</label><input type="text" id={id} value={v} onChange={(e) => f(e.target.value)} /></>
+  );
+  return (
+    <>
+      <h1>{t("settings")}</h1>
+      <h2>{t("people")}</h2>
+      <div className="list">{people.map((p) => <div key={p.id} className="card row"><span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800 }}>{p.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span><div className="grow"><b>{p.full_name}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}</small></div></div>)}</div>
+      <div className="card" style={{ marginTop: 10 }}>
+        <b>{t("invite")}</b>
+        {inp(inv.full_name, (v) => setInv({ ...inv, full_name: v }), "iv-n", t("fullName"))}
+        {inp(inv.email, (v) => setInv({ ...inv, email: v }), "iv-e", t("email"))}
+        <label className="f" htmlFor="iv-r">{t("role")}</label>
+        <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
+        <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
+        <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
+        <button className="btn dark" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
+      </div>
+      <h2>{t("site")}</h2>
+      <div className="list">{sites.map((s) => <div key={s.id} className="card"><b>{s.name}</b><br /><small style={{ color: "var(--mut)" }}>{s.client_name || "PurkuPro"} {s.client_email ? "· " + s.client_email : ""} · {t(s.sign_period === "half" ? "per_half" : "per_month")}</small></div>)}</div>
+      <div className="card" style={{ marginTop: 10 }}>
+        <b>{t("addSite")}</b>
+        {inp(site.name, (v) => setSite({ ...site, name: v }), "s-n", t("siteName"))}
+        {inp(site.client_name, (v) => setSite({ ...site, client_name: v }), "s-c", t("clientName"))}
+        {inp(site.client_email, (v) => setSite({ ...site, client_email: v }), "s-e", t("clientEmail"))}
+        <label className="f" htmlFor="s-p">{t("signPeriod")}</label>
+        <select id="s-p" value={site.sign_period} onChange={(e) => setSite({ ...site, sign_period: e.target.value })}><option value="half">{t("per_half")}</option><option value="month">{t("per_month")}</option></select>
+        <button className="btn dark" disabled={!site.name.trim()} onClick={addSite}>{t("addSite")}</button>
+      </div>
+      <h2>{t("machines")}</h2>
+      <p className="sub">{machines.map((m) => m.code).join(", ")}</p>
+      <div className="card">
+        <b>{t("addMachine")}</b>
+        {inp(mach.code, (v) => setMach({ ...mach, code: v }), "m-c", t("code"))}
+        {inp(mach.name, (v) => setMach({ ...mach, name: v }), "m-n", t("name"))}
+        {inp(mach.type, (v) => setMach({ ...mach, type: v }), "m-t", t("typeL"))}
+        <label className="f" htmlFor="m-k">{t("kindL")}</label>
+        <select id="m-k" value={mach.kind} onChange={(e) => setMach({ ...mach, kind: e.target.value })}><option value="excav">Excavator</option><option value="loader">Loader</option><option value="robot">Robot</option><option value="tool">Tool</option></select>
+        {inp(mach.hours, (v) => setMach({ ...mach, hours: v }), "m-h", t("hoursMeter"))}
+        {inp(mach.service_every, (v) => setMach({ ...mach, service_every: v }), "m-s", t("nextService") + " (h)")}
+        <button className="btn dark" disabled={!mach.code.trim() || !mach.name.trim()} onClick={addMachine}>{t("addMachine")}</button>
+      </div>
+    </>
+  );
+}
+
+// ---------- Public signing page for the client ----------
+type SheetView = Parameters<typeof ClientPaper>[0]["s"] & { company: { name: string; business_id: string | null; address: string | null }; site: string; client: string; worker: string; signature_hash?: string };
+
+export function Sign() {
+  const { token } = useParams();
+  const { t } = useApp();
+  const [s, setS] = useState<SheetView | null>(null);
+  const [bad, setBad] = useState(false);
+  const [name, setName] = useState("");
+  const [png, setPng] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    fn<SheetView>("sign-sheet", undefined, "GET", `?token=${encodeURIComponent(token!)}`).then((v) => (v?.company ? setS(v) : setBad(true))).catch(() => setBad(true));
+  }, [token]);
+  const sign = async () => {
+    setBusy(true);
+    try {
+      const v = await fn<SheetView>("sign-sheet", { token, name, signature_png: png });
+      if (!v?.company) throw new Error("bad");
+      setS(v);
+      window.scrollTo(0, 0);
+    } catch {
+      setBad(true);
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="app">
+      <header className="top"><Logo /></header>
+      <div className="stripe" />
+      <main style={{ paddingBottom: 40 }}>
+        {bad && <p className="sub">{t("signLinkInvalid")}</p>}
+        {s && (
+          <>
+            {s.status === "signed" ? (
+              <div className="done-box"><b>✓ {t("signedOk")}</b><p style={{ margin: "6px 0" }}>{t("signedNote")}</p><div className="hash">{s.signature_hash}</div></div>
+            ) : (
+              <><h1>{t("signH")}</h1><p className="sub">{s.company.name} · {perLbl(s.period_start, s.period_end)}</p></>
+            )}
+            <ClientPaper company={s.company} site={s.site} client={s.client} worker={s.worker} s={s} />
+            {s.status !== "signed" && (
+              <div className="card" style={{ marginTop: 14 }}>
+                <label className="f" htmlFor="c-name" style={{ marginTop: 0 }}>{t("yourName")}</label>
+                <input type="text" id="c-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+                <label className="f">{t("drawSig")}</label>
+                <SignaturePad onChange={setPng} />
+                <button className="btn dark" disabled={busy || !png || name.trim().length < 2} onClick={sign}>{t("approve")}</button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

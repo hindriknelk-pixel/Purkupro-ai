@@ -1,0 +1,10 @@
+/* Bits the real app adds on top of the preview styles */
+a{color:inherit;text-decoration:none}
+a.btn{display:block}
+.tabs a{background:none;border:0;color:#b9b8ae;font-weight:600;font-size:12px;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;position:relative}
+.tabs a.on{color:var(--y)}
+.tabs a svg{width:23px;height:23px}
+.tabs a em{position:absolute;top:2px;right:calc(50% - 22px);background:var(--red);color:#fff;font:700 11px/1 Archivo;font-style:normal;padding:3px 5px;border-radius:999px}
+.mico svg,.cico svg{display:block}
+.mico span{display:grid}
+.tile span svg{width:30px;height:30px}

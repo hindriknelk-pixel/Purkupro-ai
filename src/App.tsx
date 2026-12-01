@@ -1,0 +1,102 @@
+import { useState } from "react";
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Icon, Logo } from "./components";
+import { useApp } from "./store";
+import { sb } from "./lib/supabase";
+import { initials } from "./lib/util";
+import { LANGS, type Lang } from "./lib/strings";
+import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./pages/Hours";
+import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
+import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
+import { Home, Login, People, Sign } from "./pages/Misc";
+
+const TABS = {
+  worker: ["home", "today", "month", "sheets", "chat", "machines"],
+  mechanic: ["home", "today", "month", "chat", "issues", "machines"],
+  boss: ["overview", "sheets", "chat", "issues", "machines"],
+} as const;
+const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", overview: "/" };
+
+function Shell() {
+  const { t, me, lang, setLang, issues, online, outbox } = useApp();
+  const [menu, setMenu] = useState(false);
+  const { rooms } = useRooms();
+  const loc = useLocation();
+  const tabs = TABS[me!.role];
+  const openIss = issues.filter((i) => i.status !== "fixed").length;
+  const unread = rooms.reduce((a, r) => a + r.unread, 0);
+  const label = (x: string) => (x === "month" ? t("tab_month") : x === "sheets" ? t("tab_sheets") : t(x));
+  return (
+    <div className="app">
+      <header className="top">
+        <Logo />
+        <div className="topr">
+          <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+            {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+          </select>
+          <button className="who" onClick={() => setMenu(true)} aria-label={t("settings")}><i>{initials(me!.full_name)}</i></button>
+        </div>
+      </header>
+      <div className="stripe" />
+      {(!online || outbox.length > 0) && <div className="status bad" style={{ margin: "10px 16px 0" }}>{!online ? t("offline") : `${outbox.length} ${t("queued")}`}</div>}
+      <main>
+        <Routes>
+          <Route path="/" element={me!.role === "boss" ? <Overview /> : <Home />} />
+          <Route path="/today" element={<Today />} />
+          <Route path="/month" element={<Month />} />
+          <Route path="/sheets" element={<Sheets />} />
+          <Route path="/sheets/:siteId/:start" element={<SheetDetail />} />
+          <Route path="/overview/:uid/:ym" element={<WorkerMonth />} />
+          <Route path="/machines" element={<Machines />} />
+          <Route path="/machines/:id" element={<MachineDetail />} />
+          <Route path="/issues" element={<Issues />} />
+          <Route path="/report" element={<NewIssue />} />
+          <Route path="/chat" element={<ChatList />} />
+          <Route path="/chat/new" element={me!.role === "boss" ? <NewRoom /> : <Navigate to="/chat" />} />
+          <Route path="/chat/:id" element={<ChatRoom />} />
+          <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </main>
+      <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>
+        {tabs.map((x) => (
+          <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={() => (loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x])) ? "on" : "")}>
+            <Icon name={x} />
+            {label(x)}
+            {x === "issues" && openIss > 0 && <em>{openIss}</em>}
+            {x === "chat" && unread > 0 && <em>{unread}</em>}
+          </NavLink>
+        ))}
+      </nav>
+      {menu && (
+        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
+          <div>
+            <h2 style={{ marginTop: 0 }}>{me!.full_name}</h2>
+            <p className="sub">{t("role_" + me!.role)}</p>
+            {me!.role === "boss" && <NavLink className="btn ghost" to="/settings" onClick={() => setMenu(false)}>{t("settings")}</NavLink>}
+            <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setMenu(false))}>{t("signOut")}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Gate() {
+  const { ready, session, me, t } = useApp();
+  if (!ready) return null;
+  if (!session) return <div className="app"><Login /></div>;
+  if (!me) return <div className="app"><header className="top"><Logo /></header><div className="stripe" /><main><p className="sub">{t("noProfile")}</p><button className="btn dark" onClick={() => sb.auth.signOut()}>{t("signOut")}</button></main></div>;
+  return <Shell />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/sign/:token" element={<Sign />} />
+        <Route path="*" element={<Gate />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

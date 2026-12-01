@@ -1,0 +1,12 @@
+export type Role = "worker" | "mechanic" | "boss";
+export type Company = { id: string; name: string; business_id: string | null; address: string | null };
+export type Profile = { id: string; company_id: string; full_name: string; role: Role; lang: "fi" | "et" | "en" | "ru"; active: boolean };
+export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean };
+export type Machine = { id: string; code: string; name: string; kind: "excav" | "loader" | "robot" | "tool"; type: string | null; serial: string | null; year: number | null; hours: number; service_every: number; last_service_hours: number; active: boolean };
+export type Entry = { id?: string; user_id: string; work_date: string; site_id: string; task: string; start_time: string; end_time: string; break_min: number; paid_hours: number; client_hours: number; reason: string | null; machine_id: string | null; queued?: boolean };
+export type Sheet = { id: string; user_id: string; site_id: string; period_start: string; period_end: string; status: "sent" | "signed"; sign_token: string; rows: { date: string; task: string; hours: number }[]; machines: string[] | null; total_hours: number; sent_at: string; sent_to: string | null; signed_name: string | null; signed_at: string | null; signature_png: string | null; signature_hash: string | null };
+export type Issue = { id: string; machine_id: string; reported_by: string; text: string; severity: "ok" | "lim" | "stop"; photo_path: string | null; status: "open" | "progress" | "fixed"; taken_by: string | null; fixed_by: string | null; fixed_at: string | null; fix_note: string | null; created_at: string };
+export type Note = { id: string; machine_id: string; author_id: string; text: string; source: string; created_at: string };
+export type AiMsg = { id: string; machine_id: string; author_id: string | null; role: "user" | "assistant"; content: string; created_at: string };
+export type Room = { id: string; kind: "company" | "site"; site_id: string | null; name: string | null; created_by: string | null; created_at: string };
+export type ChatMsg = { id: string; room_id: string; author_id: string; text: string | null; photo_path: string | null; created_at: string; queued?: boolean };
