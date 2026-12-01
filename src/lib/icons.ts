@@ -1,0 +1,16 @@
+export const ICON: Record<string, string> = {
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+month:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+sheets:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13l2 2 4-4"/></svg>',
+machines:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="17" width="12" height="4" rx="2"/><path d="M4 17v-4h6l1 4M10 13l4-7 6 3-1 5"/><path d="M19 14l-2 3h3"/></svg>',
+issues:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+overview:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
+pin:'<svg viewBox="0 0 48 48" fill="currentColor"><path d="M24 4c-8 0-14 6-14 14 0 10 14 26 14 26s14-16 14-26c0-8-6-14-14-14z"/><circle cx="24" cy="18" r="5" fill="#F2E234"/></svg>',
+ai:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+excav:'<svg viewBox="0 0 48 48" fill="currentColor"><rect x="3" y="36" width="26" height="8" rx="4"/><circle cx="8" cy="40" r="2" fill="#F2E234"/><circle cx="24" cy="40" r="2" fill="#F2E234"/><path d="M6 34V24h10l3 10z"/><path d="M8 26h6v-5H9z" fill="#F2E234" opacity=".5"/><path d="M18 26l9-14 3 2-8 13z"/><path d="M27 12l14 4-1 3-13-3z"/><path d="M39 17l6 9-7 2-2-6z"/></svg>',
+loader:'<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="12" cy="37" r="7"/><circle cx="32" cy="37" r="7"/><circle cx="12" cy="37" r="2.5" fill="#F2E234"/><circle cx="32" cy="37" r="2.5" fill="#F2E234"/><path d="M5 30v-8h8l2-10h10v18z"/><path d="M25 22h8l6-6 3 2-6 8h-11z"/><path d="M38 14h8l-1 16h-9z"/></svg>',
+robot:'<svg viewBox="0 0 48 48" fill="currentColor"><rect x="6" y="35" width="24" height="8" rx="4"/><rect x="9" y="25" width="18" height="10" rx="2"/><path d="M22 26l8-14 3 2-7 13z"/><path d="M30 12l10 6-2 3-10-6z"/><path d="M38 20l6 6-3 3-5-6z"/><rect x="4" y="31" width="4" height="10"/><rect x="28" y="31" width="4" height="10"/></svg>',
+tool:'<svg viewBox="0 0 48 48" fill="currentColor"><rect x="18" y="4" width="12" height="10" rx="2"/><path d="M15 14h18l-3 20H18z"/><path d="M21 34h6l-1 10h-4z"/><circle cx="24" cy="22" r="3" fill="#F2E234"/></svg>'};

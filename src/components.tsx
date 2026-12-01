@@ -1,0 +1,219 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ICON } from "./lib/icons";
+import { photoUrl } from "./lib/supabase";
+import { TASKS } from "./lib/strings";
+import { fmt, isWeekday, lastDay, mname, pad, perLbl, today, ymAdd, ymOf } from "./lib/util";
+import { useApp } from "./store";
+import type { Company, Entry, Issue, Sheet } from "./lib/types";
+
+/** Our own fixed SVG icons (never user content). */
+export const Icon = ({ name, style }: { name: string; style?: React.CSSProperties }) => (
+  <span style={{ display: "inline-grid", ...style }} dangerouslySetInnerHTML={{ __html: ICON[name] ?? "" }} />
+);
+
+export const Logo = ({ big }: { big?: boolean }) => (
+  <span className={"logo" + (big ? " big" : "")}>
+    <img src="/badge.png" alt="" />
+    <b>PURKUPRO</b>
+  </span>
+);
+
+export const Pill = ({ cls, children }: { cls: string; children: ReactNode }) => <span className={"pill " + cls}>{children}</span>;
+
+export const Back = ({ onClick }: { onClick: () => void }) => {
+  const { t } = useApp();
+  return (
+    <button className="back" onClick={onClick}>
+      {t("back")}
+    </button>
+  );
+};
+
+export function MonthNav({ ym, setYm }: { ym: string; setYm: (v: string) => void }) {
+  const { lang } = useApp();
+  return (
+    <div className="mnav">
+      <button onClick={() => setYm(ymAdd(ym, -1))} aria-label="‹">‹</button>
+      <b>{mname(ym, lang)}</b>
+      <button onClick={() => setYm(ymAdd(ym, 1))} aria-label="›" disabled={ym >= ymOf(today())}>›</button>
+    </div>
+  );
+}
+
+export function Photo({ path, style }: { path: string; style?: React.CSSProperties }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    photoUrl(path).then(setSrc);
+  }, [path]);
+  return src ? <img src={src} alt="" style={style} /> : null;
+}
+
+export const missingDays = (entries: Entry[], ym: string) => {
+  const have = new Set(entries.map((e) => e.work_date)), r: string[] = [];
+  for (let d = 1; d <= lastDay(ym); d++) {
+    const k = `${ym}-${pad(d)}`;
+    if (k < today() && isWeekday(k) && !have.has(k)) r.push(k);
+  }
+  return r;
+};
+
+/** Monthly sheet for the office (Tunnileht), in the app language. */
+export function MonthPaper({ name, ym, entries }: { name: string; ym: string; entries: Entry[] }) {
+  const { t, lang, site } = useApp();
+  const miss = missingDays(entries, ym);
+  const all = [...entries.map((e) => e.work_date), ...miss].sort();
+  const total = entries.reduce((a, e) => a + Number(e.paid_hours), 0);
+  return (
+    <div className="paper">
+      <div className="ph">
+        <Logo />
+        <div style={{ textAlign: "right" }}>
+          <h3>{t("monthH").toUpperCase()}</h3>
+          <small style={{ fontSize: 14 }}>
+            <b>{name}</b> · {mname(ym, lang)}
+          </small>
+        </div>
+      </div>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr><th>{t("date")}</th><th>{t("obj")}</th><th>{t("kind")}</th><th>{t("time")}</th><th className="num">{t("hours")}</th></tr>
+          </thead>
+          <tbody>
+            {all.map((k) => {
+              const e = entries.find((x) => x.work_date === k);
+              const d = `${+k.slice(8)}.${+k.slice(5, 7)}`;
+              return e ? (
+                <tr key={k}>
+                  <td>{d}{e.queued ? " ⟳" : ""}</td>
+                  <td className="w">{(site(e.site_id)?.name ?? "").split(",")[0]}</td>
+                  <td className="w">{TASKS[e.task]?.[lang] ?? e.task}</td>
+                  <td>{e.start_time.slice(0, 5)}–{e.end_time.slice(0, 5)}</td>
+                  <td className="num">{fmt(Number(e.paid_hours), lang)}</td>
+                </tr>
+              ) : (
+                <tr key={k}>
+                  <td style={{ color: "#c62a1d" }}>{d}</td>
+                  <td colSpan={4} style={{ color: "#c62a1d" }}>{t("missing")}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr><td colSpan={4} className="num">{t("total")}</td><td className="num">{fmt(total, lang)}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div className="pstripe" />
+    </div>
+  );
+}
+
+export type SheetLike = Pick<Sheet, "period_start" | "period_end" | "rows" | "machines" | "total_hours" | "status" | "signed_name" | "signed_at" | "signature_png">;
+
+/** Client sheet (TUNTILAPPU). Always Finnish: it goes to Finnish clients. */
+export function ClientPaper({ company, site, client, worker, s }: { company: Pick<Company, "name" | "business_id" | "address">; site: string; client: string; worker: string; s: SheetLike }) {
+  const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+  return (
+    <div className="paper">
+      <div className="ph">
+        <Logo />
+        <div style={{ textAlign: "right" }}>
+          <h3>TUNTILAPPU</h3>
+          <small>{company.name} ({company.business_id}), {company.address}</small>
+        </div>
+      </div>
+      <div className="kv">
+        <span>Työmaa</span><div>{site}</div>
+        <span>Työntekijä</span><div>{worker}</div>
+        <span>Jakso</span><div>{perLbl(s.period_start, s.period_end)}</div>
+      </div>
+      <div className="scroll">
+        <table>
+          <thead><tr><th>PVM</th><th>Työtehtävä</th><th className="num">Työtunnit</th></tr></thead>
+          <tbody>
+            {s.rows.map((r) => (
+              <tr key={r.date}><td>{+r.date.slice(8)}.{+r.date.slice(5, 7)}.</td><td className="w">{r.task}</td><td className="num">{f(r.hours)}</td></tr>
+            ))}
+          </tbody>
+          <tfoot><tr><td></td><td className="num">Yhteensä</td><td className="num">{f(Number(s.total_hours))}</td></tr></tfoot>
+        </table>
+      </div>
+      {s.machines?.length ? <div className="mach"><b>Kone:</b> {s.machines.join(", ")} (vuokrattu kuljettajan kanssa)</div> : null}
+      <div className="signrow">
+        <div><b>Tilaaja</b><br />{client}</div>
+        <div>
+          <b>Kuittaus</b>
+          {s.status === "signed" && (
+            <>
+              {s.signature_png && <img src={s.signature_png} alt="" />}
+              <small>{s.signed_name}, {s.signed_at ? new Date(s.signed_at).toLocaleString("fi") : ""}</small>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="pstripe" />
+    </div>
+  );
+}
+
+export function SignaturePad({ onChange }: { onChange: (png: string | null) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { t } = useApp();
+  useEffect(() => {
+    const c = ref.current!, r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = r.width * dpr;
+    c.height = r.height * dpr;
+    const x = c.getContext("2d")!;
+    x.scale(dpr, dpr);
+    x.lineWidth = 2.6;
+    x.lineCap = "round";
+    x.lineJoin = "round";
+    x.strokeStyle = "#0b2a6b";
+    let down = false;
+    const pt = (e: PointerEvent) => {
+      const b = c.getBoundingClientRect();
+      return [e.clientX - b.left, e.clientY - b.top] as const;
+    };
+    c.onpointerdown = (e) => {
+      down = true;
+      c.setPointerCapture(e.pointerId);
+      const [a, b] = pt(e);
+      x.beginPath();
+      x.moveTo(a, b);
+    };
+    c.onpointermove = (e) => {
+      if (!down) return;
+      const [a, b] = pt(e);
+      x.lineTo(a, b);
+      x.stroke();
+    };
+    c.onpointerup = c.onpointercancel = () => {
+      if (down) onChange(c.toDataURL("image/png"));
+      down = false;
+    };
+  }, [onChange]);
+  return (
+    <>
+      <canvas className="sig" ref={ref} />
+      <button
+        className="back"
+        onClick={() => {
+          const c = ref.current!;
+          c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
+          onChange(null);
+        }}
+      >
+        {t("clear")}
+      </button>
+    </>
+  );
+}
+
+export const machineStatus = (issues: Issue[], mid: string) => {
+  const open = issues.filter((i) => i.machine_id === mid && i.status !== "fixed");
+  if (open.some((i) => i.status === "progress")) return "repair";
+  if (open.some((i) => i.severity === "stop")) return "stop";
+  return open.length ? "issue" : "ok";
+};
+export const ST_LABEL: Record<string, string> = { ok: "st_ok", issue: "st_issue", repair: "st_repair", stop: "st_stop" };

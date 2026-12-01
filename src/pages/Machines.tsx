@@ -1,0 +1,288 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Back, Icon, machineStatus, Photo, Pill, ST_LABEL } from "../components";
+import { useApp } from "../store";
+import { fn, sb, uploadPhoto } from "../lib/supabase";
+import { blobToBase64, fmt, shrink } from "../lib/util";
+import type { AiMsg, Issue, Note } from "../lib/types";
+import { IssueLink } from "./Hours";
+
+export function Machines() {
+  const { t, lang, machines, issues } = useApp();
+  return (
+    <>
+      <h1>{t("machines")}</h1>
+      <p className="sub">{t("mSub")}</p>
+      <div className="list">
+        {machines.map((m) => {
+          const st = machineStatus(issues, m.id), left = m.last_service_hours + m.service_every - m.hours;
+          return (
+            <Link key={m.id} className="card row" to={`/machines/${m.id}`}>
+              <span className="mico"><Icon name={m.kind} /></span>
+              <div className="grow">
+                <b>{m.name}</b><small>{m.code} · {m.type}</small><br />
+                <small>{fmt(m.hours, lang)} h{left < 0 ? <span style={{ color: "var(--red)" }}> · {t("nextService")} {t("overdue")}</span> : left < 60 ? ` · ${t("nextService")} ${fmt(left, lang)} h` : ""}</small>
+              </div>
+              <Pill cls={st}>{t(ST_LABEL[st])}</Pill>
+            </Link>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export function IssueCard({ i, showMachine }: { i: Issue; showMachine?: boolean }) {
+  const { t, me, person, machine, toast, reload } = useApp();
+  const [fixing, setFixing] = useState(false);
+  const [note, setNote] = useState("");
+  const [toMem, setToMem] = useState(true);
+  const nav = useNavigate();
+  const m = machine(i.machine_id);
+  const canFix = me!.role !== "worker";
+  const take = async () => {
+    await sb.from("issues").update({ status: "progress", taken_by: me!.id }).eq("id", i.id);
+    reload();
+  };
+  const fix = async () => {
+    const n = note.trim() || "—";
+    const { error } = await sb.from("issues").update({ status: "fixed", fixed_by: me!.id, fixed_at: new Date().toISOString(), fix_note: n }).eq("id", i.id);
+    if (error) return toast(t("error"));
+    if (toMem && n !== "—") await sb.from("machine_notes").insert({ company_id: me!.company_id, machine_id: i.machine_id, author_id: me!.id, source: "fix", text: `${i.text.slice(0, 80)} → ${n}` });
+    toast("✓ " + t("is_fixed"));
+    setFixing(false);
+    reload();
+  };
+  return (
+    <div className="card iss" id={"i-" + i.id}>
+      <div className="top2">
+        <div>
+          {showMachine && m && <><b>{m.code} {m.name}</b><br /></>}
+          <small style={{ color: "var(--mut)" }}>{t("reportedBy")} {person(i.reported_by)?.full_name} · {new Date(i.created_at).toLocaleString("fi", { dateStyle: "short", timeStyle: "short" })}</small>
+        </div>
+        <div style={{ display: "flex", gap: 5, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <Pill cls={i.severity}>{t("sev_" + i.severity)}</Pill>
+          <Pill cls={i.status}>{t("is_" + i.status)}</Pill>
+        </div>
+      </div>
+      <p>{i.text}</p>
+      {i.photo_path && <Photo path={i.photo_path} />}
+      {i.status === "fixed" && (
+        <div className="fix"><b>{t("fixedBy")} {person(i.fixed_by)?.full_name}</b> · {i.fixed_at && new Date(i.fixed_at).toLocaleDateString("fi")}<br />{i.fix_note}</div>
+      )}
+      {i.status !== "fixed" && canFix && (fixing ? (
+        <div>
+          <label className="f" htmlFor={"fx" + i.id}>{t("fixNote")}</label>
+          <textarea id={"fx" + i.id} placeholder={t("fixPh")} value={note} onChange={(e) => setNote(e.target.value)} />
+          <label className="switch"><input type="checkbox" checked={toMem} onChange={(e) => setToMem(e.target.checked)} />{t("toMemory")}</label>
+          <button className="btn" onClick={fix}>{t("markFixed")}</button>
+        </div>
+      ) : (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {i.status === "open" && <button className="btn sm dark" onClick={take}>{t("take")}</button>}
+          <button className="btn sm" onClick={() => setFixing(true)}>{t("markFixed")}</button>
+        </div>
+      ))}
+      {i.status !== "fixed" && (
+        <button className="btn sm ghost" onClick={() => nav(`/machines/${i.machine_id}?ask=${encodeURIComponent(i.text)}#ai`)}>
+          <Icon name="ai" style={{ width: 18, height: 18, verticalAlign: -3, marginRight: 6 }} />{t("askAbout")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function MachineDetail() {
+  const { id } = useParams();
+  const { t, lang, me, machine, issues, person, toast, reload } = useApp();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const m = machine(id!);
+  const [hours, setHours] = useState("");
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [chat, setChat] = useState<AiMsg[]>([]);
+  const [q, setQ] = useState(() => new URLSearchParams(loc.search).get("ask") ?? "");
+  const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const aiRef = useRef<HTMLHeadingElement>(null);
+
+  const load = () => {
+    sb.from("machine_notes").select("*").eq("machine_id", id!).order("created_at", { ascending: false }).then(({ data }) => setNotes(data ?? []));
+    sb.from("ai_messages").select("*").eq("machine_id", id!).order("created_at").limit(40).then(({ data }) => setChat(data ?? []));
+  };
+  useEffect(load, [id]);
+  useEffect(() => setHours(m ? String(m.hours) : ""), [m?.hours]); // eslint-disable-line
+  useEffect(() => {
+    if (loc.hash) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ block: "start" }), 300);
+  }, [loc.hash]);
+  if (!m) return null;
+
+  const st = machineStatus(issues, m.id), next = m.last_service_hours + m.service_every, left = next - m.hours;
+  const open = issues.filter((i) => i.machine_id === m.id && i.status !== "fixed");
+  const fixed = issues.filter((i) => i.machine_id === m.id && i.status === "fixed");
+
+  const saveHours = async () => {
+    const v = Math.round(+hours);
+    if (!(v > 0)) return;
+    const { error } = await sb.from("machines").update({ hours: v }).eq("id", m.id);
+    if (error) return toast(t("error"));
+    toast(`✓ ${fmt(v, lang)} h`);
+    reload();
+  };
+  const ask = async () => {
+    if (!q.trim() || busy) return;
+    setBusy(true);
+    setChat((c) => [...c, { id: "tmp", machine_id: m.id, author_id: me!.id, role: "user", content: q.trim(), created_at: new Date().toISOString() }]);
+    try {
+      await fn("ai-assistant", { machine_id: m.id, question: q.trim(), lang, ...(img ? { image_base64: await blobToBase64(img.blob), image_type: "image/jpeg" } : {}) });
+      setQ("");
+      setImg(null);
+    } catch {
+      toast(t("aiErr"));
+    }
+    load();
+    setBusy(false);
+  };
+  const saveAi = async (a: AiMsg, n: number) => {
+    const question = chat[n - 1]?.role === "user" ? chat[n - 1].content.slice(0, 80) + " → " : "";
+    await sb.from("machine_notes").insert({ company_id: me!.company_id, machine_id: m.id, author_id: me!.id, source: "ai", text: "AI: " + question + a.content.slice(0, 500) });
+    toast("✓ " + t("aiSaved"));
+    load();
+  };
+  const addNote = async () => {
+    if (!note.trim()) return;
+    await sb.from("machine_notes").insert({ company_id: me!.company_id, machine_id: m.id, author_id: me!.id, text: note.trim() });
+    setNote("");
+    load();
+  };
+
+  return (
+    <>
+      <Back onClick={() => nav("/machines")} />
+      <div className="mhead">
+        <span className="mico" style={{ width: 64, height: 64 }}><Icon name={m.kind} /></span>
+        <div style={{ flex: 1 }}><small>{m.code} · {m.type}</small><h1>{m.name}</h1><Pill cls={st}>{t(ST_LABEL[st])}</Pill></div>
+      </div>
+      <div className="card" style={{ marginTop: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
+          <div><small style={{ color: "var(--mut)" }}>{t("hoursMeter")}</small><div className="meter">{fmt(m.hours, lang)} h</div></div>
+          <div style={{ textAlign: "right" }}>
+            <small style={{ color: "var(--mut)" }}>{t("nextService")} {fmt(next, lang)} h</small><br />
+            <b style={{ color: left < 0 ? "var(--red)" : "inherit" }}>{left < 0 ? `${fmt(-left, lang)} h ${t("overdue")}` : `${fmt(left, lang)} h ${t("left")}`}</b>
+          </div>
+        </div>
+        <div className="bar"><i className={left < 0 ? "r" : "c"} style={{ width: `${Math.min(100, Math.max(0, ((m.hours - m.last_service_hours) / m.service_every) * 100))}%` }} /></div>
+        <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end" }}>
+          <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t("updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
+          <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveHours}>OK</button>
+        </div>
+        <p className="note">{t("serial")} {m.serial} · {t("year")} {m.year}</p>
+      </div>
+      <Link className="btn" to={`/report?m=${m.id}`}>{t("reportIssue")}</Link>
+
+      <h2>{t("openIssuesH")}</h2>
+      {open.length ? <div className="list">{open.map((i) => <IssueCard key={i.id} i={i} />)}</div> : <p className="sub">✓ {t("noIssues")}</p>}
+
+      <h2 id="ai" ref={aiRef}>{t("askAI")}</h2>
+      <p className="sub">{t("aiSub")}</p>
+      <div className="chat">
+        {chat.map((c, n) => (
+          <div key={c.id + n} style={{ display: "grid" }}>
+            <div className={"bub " + (c.role === "user" ? "u" : "a")}>
+              {c.role === "user" && <small style={{ opacity: 0.7, display: "block" }}>{person(c.author_id)?.full_name}</small>}
+              {c.content}
+            </div>
+            {c.role === "assistant" && <button className="linkbtn" style={{ justifySelf: "start" }} onClick={() => saveAi(c, n)}>+ {t("aiSave")}</button>}
+          </div>
+        ))}
+        {busy && <div className="bub a">{t("aiThinking")}</div>}
+      </div>
+      {img && <div className="thumb"><img src={img.url} alt="" /><button onClick={() => setImg(null)} aria-label="x">×</button></div>}
+      <div className="ask">
+        <label className="ibtn" title={t("photo")}>
+          <Icon name="cam" />
+          <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const blob = await shrink(f); setImg({ blob, url: URL.createObjectURL(blob) }); } }} />
+        </label>
+        <textarea placeholder={t("aiPh")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn dark" disabled={busy || !q.trim()} onClick={ask}>{t("aiSend")}</button>
+      </div>
+
+      <h2>{t("memory")}</h2>
+      <p className="sub">{t("memSub")}</p>
+      <div className="mem">{notes.map((n) => <div key={n.id}>{n.text}<small>{person(n.author_id)?.full_name} · {new Date(n.created_at).toLocaleDateString("fi")}</small></div>)}</div>
+      <div className="ask">
+        <textarea placeholder={t("notePh")} value={note} onChange={(e) => setNote(e.target.value)} />
+        <button className="btn" onClick={addNote}>{t("addNote")}</button>
+      </div>
+      {fixed.length > 0 && (<><h2>{t("history")}</h2><div className="list">{fixed.map((i) => <IssueCard key={i.id} i={i} />)}</div></>)}
+    </>
+  );
+}
+
+export function Issues() {
+  const { t, issues } = useApp();
+  const [f, setF] = useState<"active" | "fixed" | "all">("active");
+  const list = issues.filter((i) => f === "all" || (f === "active" ? i.status !== "fixed" : i.status === "fixed"));
+  return (
+    <>
+      <h1>{t("issues")}</h1>
+      <div className="seg">
+        {(["active", "fixed", "all"] as const).map((x) => (
+          <button key={x} className={"chip" + (f === x ? " on" : "")} onClick={() => setF(x)}>{x === "active" ? t("openIss") : x === "fixed" ? t("is_fixed") : t("all")}</button>
+        ))}
+      </div>
+      <div className="list">{list.length ? list.map((i) => <IssueLink key={i.id} id={i.id} />) : <p className="sub">{t("noIssues")}</p>}</div>
+    </>
+  );
+}
+
+export function NewIssue() {
+  const { t, me, machines, toast, reload } = useApp();
+  const nav = useNavigate();
+  const [mid, setMid] = useState(() => new URLSearchParams(location.search).get("m") || machines[0]?.id || "");
+  const [text, setText] = useState("");
+  const [sev, setSev] = useState<"ok" | "lim" | "stop">("lim");
+  const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try {
+      const photo_path = img ? await uploadPhoto(me!.company_id, img.blob) : null;
+      const { error } = await sb.from("issues").insert({ company_id: me!.company_id, machine_id: mid, reported_by: me!.id, text: text.trim(), severity: sev, photo_path });
+      if (error) throw error;
+      toast("✓ " + t("issueSent"));
+      reload();
+      nav(`/machines/${mid}`);
+    } catch {
+      toast(t("error"));
+    }
+    setBusy(false);
+  };
+  return (
+    <>
+      <Back onClick={() => nav(-1)} />
+      <h1>{t("issueH")}</h1>
+      <div className="card">
+        <label className="f" htmlFor="ni-m" style={{ marginTop: 0 }}>{t("machine")}</label>
+        <select id="ni-m" value={mid} onChange={(e) => setMid(e.target.value)}>{machines.map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}</select>
+        <label className="f" htmlFor="ni-t">{t("whatWrong")}</label>
+        <textarea id="ni-t" placeholder={t("whatPh")} value={text} onChange={(e) => setText(e.target.value)} />
+        <label className="f">{t("sev")}</label>
+        <div className="chips">
+          {(["ok", "lim", "stop"] as const).map((s) => <button key={s} className={`chip ${sev === s ? "on" : ""} ${s === "stop" ? "red" : ""}`} onClick={() => setSev(s)}>{t("sev_" + s)}</button>)}
+        </div>
+        <label className="f">{t("photo")}</label>
+        {img ? (
+          <div className="thumb"><img src={img.url} alt="" /><button onClick={() => setImg(null)} aria-label="x">×</button></div>
+        ) : (
+          <label className="btn ghost sm" style={{ display: "inline-flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
+            <Icon name="cam" style={{ width: 20, height: 20 }} />{t("addPhoto")}
+            <input type="file" accept="image/*" capture="environment" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const blob = await shrink(f); setImg({ blob, url: URL.createObjectURL(blob) }); } }} />
+          </label>
+        )}
+        <button className="btn dark" disabled={busy || text.trim().length < 3 || !mid} onClick={send}>{busy ? t("sending") : t("send")}</button>
+      </div>
+    </>
+  );
+}
