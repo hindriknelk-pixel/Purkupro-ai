@@ -11,12 +11,23 @@ export const Icon = ({ name, style }: { name: string; style?: React.CSSPropertie
   <span style={{ display: "inline-grid", ...style }} dangerouslySetInnerHTML={{ __html: ICON[name] ?? "" }} />
 );
 
-export const Logo = ({ big }: { big?: boolean }) => (
-  <span className={"logo" + (big ? " big" : "")}>
-    <img src="/badge.svg" alt="" />
-    <b>PURKUPRO</b>
-  </span>
-);
+/** Asks the app shell to open the main menu (the logo with the "Menu" tab does this). */
+export const openMenu = () => window.dispatchEvent(new Event("pp-menu"));
+
+export const Logo = ({ big, menu, badge }: { big?: boolean; menu?: boolean; badge?: number }) => {
+  const { t } = useApp();
+  const inner = (
+    <>
+      <span className="logo-badge">
+        <img src="/badge.svg" alt="" />
+        {menu && <span className="mtab">{t("menu")}{!!badge && <em>{badge}</em>}</span>}
+      </span>
+      <b>PURKUPRO</b>
+    </>
+  );
+  const cls = "logo" + (big ? " big" : "") + (menu ? " has-menu" : "");
+  return menu ? <button type="button" className={cls} onClick={openMenu} aria-label={t("menu")}>{inner}</button> : <span className={cls}>{inner}</span>;
+};
 
 export const Pill = ({ cls, children }: { cls: string; children: ReactNode }) => <span className={"pill " + cls}>{children}</span>;
 
