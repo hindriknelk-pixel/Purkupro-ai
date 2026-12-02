@@ -5,7 +5,7 @@ import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
-import { usesMachines, type Entry, type Sheet } from "../lib/types";
+import { mLabel, usesMachines, type Entry, type Sheet } from "../lib/types";
 
 /** A person's day entries for one month, with offline cache and queued days merged in. */
 export function useEntries(userId: string | null | undefined, ym: string) {
@@ -108,7 +108,7 @@ export function Today() {
           <label className="f" htmlFor="f-mach">{t("machine")}</label>
           <select id="f-mach" value={F.machine_id ?? ""} onChange={(e) => set({ machine_id: e.target.value || null })}>
             <option value="">{t("noMachine")}</option>
-            {machines.filter((m) => m.kind !== "tool").map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}
+            {machines.filter((m) => m.kind !== "tool").map((m) => <option key={m.id} value={m.id}>{mLabel(m)}</option>)}
           </select>
         </>)}
         {!own && (
@@ -407,7 +407,7 @@ export function IssueLink({ id }: { id: string }) {
   return (
     <Link className="card row" to={`/machines/${m.id}#i-${i.id}`}>
       <span className="mico" style={{ width: 44, height: 44 }}><Icon name={m.kind} /></span>
-      <div className="grow"><b>{m.code} {m.name}</b><small>{i.text.length > 70 ? i.text.slice(0, 68) + "…" : i.text}</small><br /><small>{person(i.reported_by)?.full_name} · {new Date(i.created_at).toLocaleDateString("fi")}</small></div>
+      <div className="grow"><b>{mLabel(m)}</b><small>{i.text.length > 70 ? i.text.slice(0, 68) + "…" : i.text}</small><br /><small>{person(i.reported_by)?.full_name} · {new Date(i.created_at).toLocaleDateString("fi")}</small></div>
       <Pill cls={i.status}>{t("is_" + i.status)}</Pill>
     </Link>
   );

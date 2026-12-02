@@ -1,4 +1,6 @@
 export type Role = "laborer" | "worker" | "mechanic" | "boss";
+/** How a machine is named everywhere: brand and model, e.g. "Volvo EC700". */
+export const mLabel = (m: { name: string; type: string | null }) => [m.name, m.type].filter(Boolean).join(" ");
 /** Everyone except regular workers uses machines and repairs. */
 export const usesMachines = (r: Role) => r !== "laborer";
 export type Company = { id: string; name: string; business_id: string | null; address: string | null };

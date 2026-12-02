@@ -4,36 +4,41 @@ import { Back, Icon, machineStatus, Photo, Pill, ST_LABEL } from "../components"
 import { useApp } from "../store";
 import { fn, sb, uploadPhoto } from "../lib/supabase";
 import { blobToBase64, fmt, shrink } from "../lib/util";
-import type { AiMsg, Issue, Note } from "../lib/types";
+import { mLabel, type AiMsg, type Issue, type Machine, type Note } from "../lib/types";
 import { IssueLink } from "./Hours";
 
-/** Add a machine or tool. Operators, mechanics and the office can all add. */
-export function AddMachine() {
+/** Add a machine or tool, or edit one. Operators, mechanics and the office can do both. */
+export function MachineForm({ m, onDone }: { m?: Machine; onDone?: () => void }) {
   const { t, me, toast, reload } = useApp();
-  const empty = { code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" };
-  const [open, setOpen] = useState(false);
-  const [mach, setMach] = useState(empty);
-  const add = async () => {
-    const h = +mach.hours || 0;
-    const { error } = await sb.from("machines").insert({ ...mach, company_id: me!.company_id, hours: h, last_service_hours: h, service_every: +mach.service_every || 500 });
-    toast(error ? t("error") : "✓ " + t("added"));
-    if (!error) { setMach(empty); setOpen(false); reload(); }
+  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? "excav", hours: String(m?.hours ?? 0), service_every: String(m?.service_every ?? 500) };
+  const [open, setOpen] = useState(!!m);
+  const [f, setF] = useState(init);
+  const save = async () => {
+    const h = +f.hours || 0;
+    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || 500 };
+    const { error } = m
+      ? await sb.from("machines").update(row).eq("id", m.id)
+      // code is an internal id now; people see brand + model
+      : await sb.from("machines").insert({ ...row, company_id: me!.company_id, last_service_hours: h, code: "M-" + crypto.randomUUID().slice(0, 8).toUpperCase() });
+    toast(error ? t("error") : "✓ " + t(m ? "saved2" : "added"));
+    if (!error) { if (!m) { setF(init); setOpen(false); } reload(); onDone?.(); }
   };
-  const inp = (k: keyof typeof empty, label: string) => (
-    <><label className="f" htmlFor={"m-" + k}>{label}</label><input type="text" id={"m-" + k} value={mach[k]} onChange={(e) => setMach({ ...mach, [k]: e.target.value })} /></>
+  const inp = (k: "name" | "type" | "serial" | "hours" | "service_every", label: string, ph = "", num = false) => (
+    <><label className="f" htmlFor={"m-" + k}>{label}</label><input type="text" inputMode={num ? "numeric" : undefined} id={"m-" + k} placeholder={ph} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>
   );
   if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>+ {t("addMachine")}</button>;
   return (
     <div className="card">
-      <b>{t("addMachine")}</b>
-      {inp("code", t("code"))}
-      {inp("name", t("name"))}
-      {inp("type", t("typeL"))}
+      <b>{t(m ? "editMachine" : "addMachine")}</b>
+      {inp("name", t("brand"), "Volvo")}
+      {inp("type", t("model"), "EC700")}
+      {inp("serial", t("serial"))}
       <label className="f" htmlFor="m-kind">{t("kindL")}</label>
-      <select id="m-kind" value={mach.kind} onChange={(e) => setMach({ ...mach, kind: e.target.value })}><option value="excav">Excavator</option><option value="loader">Loader</option><option value="robot">Robot</option><option value="tool">Tool</option></select>
-      {inp("hours", t("hoursMeter"))}
-      {inp("service_every", t("nextService") + " (h)")}
-      <button className="btn dark" disabled={!mach.code.trim() || !mach.name.trim()} onClick={add}>{t("addMachine")}</button>
+      <select id="m-kind" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Machine["kind"] })}><option value="excav">{t("k_excav")}</option><option value="loader">{t("k_loader")}</option><option value="robot">{t("k_robot")}</option><option value="tool">{t("k_tool")}</option></select>
+      {inp("hours", t("hoursMeter"), "", true)}
+      {inp("service_every", t("serviceEvery"), "500", true)}
+      <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t(m ? "saveBtn" : "addMachine")}</button>
+      <button className="linkbtn" style={{ marginTop: 8 }} onClick={() => (m ? onDone?.() : setOpen(false))}>{t("cancel")}</button>
     </div>
   );
 }
@@ -51,7 +56,7 @@ export function Machines() {
             <Link key={m.id} className="card row" to={`/machines/${m.id}`}>
               <span className="mico"><Icon name={m.kind} /></span>
               <div className="grow">
-                <b>{m.name}</b><small>{m.code} · {m.type}</small><br />
+                <b>{mLabel(m)}</b>{m.serial && <small>{t("serial")} {m.serial}</small>}<br />
                 <small>{fmt(m.hours, lang)} h{left < 0 ? <span style={{ color: "var(--red)" }}> · {t("nextService")} {t("overdue")}</span> : left < 60 ? ` · ${t("nextService")} ${fmt(left, lang)} h` : ""}</small>
               </div>
               <Pill cls={st}>{t(ST_LABEL[st])}</Pill>
@@ -59,7 +64,7 @@ export function Machines() {
           );
         })}
       </div>
-      <div style={{ marginTop: 12 }}><AddMachine /></div>
+      <div style={{ marginTop: 12 }}><MachineForm /></div>
     </>
   );
 }
@@ -89,7 +94,7 @@ export function IssueCard({ i, showMachine }: { i: Issue; showMachine?: boolean 
     <div className="card iss" id={"i-" + i.id}>
       <div className="top2">
         <div>
-          {showMachine && m && <><b>{m.code} {m.name}</b><br /></>}
+          {showMachine && m && <><b>{mLabel(m)}</b><br /></>}
           <small style={{ color: "var(--mut)" }}>{t("reportedBy")} {person(i.reported_by)?.full_name} · {new Date(i.created_at).toLocaleString("fi", { dateStyle: "short", timeStyle: "short" })}</small>
         </div>
         <div style={{ display: "flex", gap: 5, flexWrap: "wrap", justifyContent: "flex-end" }}>
@@ -130,6 +135,7 @@ export function MachineDetail() {
   const nav = useNavigate();
   const loc = useLocation();
   const m = machine(id!);
+  const [editing, setEditing] = useState(false);
   const [hours, setHours] = useState("");
   const [notes, setNotes] = useState<Note[]>([]);
   const [chat, setChat] = useState<AiMsg[]>([]);
@@ -194,8 +200,9 @@ export function MachineDetail() {
       <Back onClick={() => nav("/machines")} />
       <div className="mhead">
         <span className="mico" style={{ width: 64, height: 64 }}><Icon name={m.kind} /></span>
-        <div style={{ flex: 1 }}><small>{m.code} · {m.type}</small><h1>{m.name}</h1><Pill cls={st}>{t(ST_LABEL[st])}</Pill></div>
+        <div style={{ flex: 1 }}>{m.serial && <small>{t("serial")} {m.serial}</small>}<h1>{mLabel(m)}</h1><Pill cls={st}>{t(ST_LABEL[st])}</Pill></div>
       </div>
+      {editing ? <div style={{ marginTop: 10 }}><MachineForm m={m} onDone={() => setEditing(false)} /></div> : <button className="linkbtn" style={{ marginTop: 6 }} onClick={() => setEditing(true)}>✎ {t("editMachine")}</button>}
       <div className="card" style={{ marginTop: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
           <div><small style={{ color: "var(--mut)" }}>{t("hoursMeter")}</small><div className="meter">{fmt(m.hours, lang)} h</div></div>
@@ -297,7 +304,7 @@ export function NewIssue() {
       <h1>{t("issueH")}</h1>
       <div className="card">
         <label className="f" htmlFor="ni-m" style={{ marginTop: 0 }}>{t("machine")}</label>
-        <select id="ni-m" value={mid} onChange={(e) => setMid(e.target.value)}>{machines.map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}</select>
+        <select id="ni-m" value={mid} onChange={(e) => setMid(e.target.value)}>{machines.map((m) => <option key={m.id} value={m.id}>{mLabel(m)}</option>)}</select>
         <label className="f" htmlFor="ni-t">{t("whatWrong")}</label>
         <textarea id="ni-t" placeholder={t("whatPh")} value={text} onChange={(e) => setText(e.target.value)} />
         <label className="f">{t("sev")}</label>
