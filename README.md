@@ -33,7 +33,7 @@ A person marked as developer (`profiles.is_dev`, set in the SQL editor) gets a "
 ## Set up (one time)
 
 1. **Supabase:** create a project at supabase.com, in an EU region (for example Frankfurt).
-2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `0003_roles.sql`, then `0005_typed_sites.sql`, then `0006_bug_reports.sql`, `0007_storage.sql`, `0008_work_cars.sql`, then `supabase/seed.sql`.
+2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `0003_roles.sql`, then `0005_typed_sites.sql`, then `0006_bug_reports.sql`, `0007_storage.sql`, `0008_work_cars.sql`, `0009_chat_push.sql`, then `supabase/seed.sql`.
 3. **Logins:** go to Authentication, then Sign In / Providers. Turn **off** "Allow new users to sign up", because the office invites people. Under URL Configuration, set Site URL to the app's address.
 4. **Your office user:** in Authentication, then Users, choose "Add user" and enter your email and a password. Then run the commented `insert into profiles ...` at the bottom of `seed.sql` with your email and name.
 5. **Server functions:** with the [Supabase CLI](https://supabase.com/docs/guides/cli):
@@ -63,3 +63,11 @@ Access-rule tests run in plain Postgres: `PGHOST=... PGUSER=postgres supabase/te
 - Edit and deactivate people, sites and machines (for now only adding is possible).
 - Chat messages typed with no signal are not yet queued. Hours are.
 - Push notifications for new repairs and chat messages.
+
+## Chat notifications (one-time)
+
+1. Run `0009_chat_push.sql` (setup page: "Notifications").
+2. In the app as a developer: settings (initials) > Notification setup > Make notification keys.
+3. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `PUSH_SECRET` in Vercel > Settings > Environment Variables, then redeploy.
+4. Run the SQL line the setup screen shows in Supabase (stores the push address and secret in `private.push_config`).
+5. Everyone taps "Turn on notifications" in Chat. On iPhone the app must be opened from the home-screen icon (iOS 16.4+).
