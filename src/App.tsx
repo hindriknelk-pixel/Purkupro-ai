@@ -10,6 +10,7 @@ import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./page
 import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
 import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
 import { Home, Login, People, Sign } from "./pages/Misc";
+import { Bugs } from "./pages/Bugs";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat"],
@@ -71,6 +72,7 @@ function Shell() {
           <Route path="/chat" element={<ChatList />} />
           <Route path="/chat/new" element={me!.role === "boss" ? <NewRoom /> : <Navigate to="/chat" />} />
           <Route path="/chat/:id" element={<ChatRoom />} />
+          <Route path="/bugs" element={<Bugs />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
@@ -100,6 +102,7 @@ function Shell() {
                 <p className="note">{t("devNote")}</p>
               </div>
             )}
+            <NavLink className="btn ghost" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} onClick={() => setMenu(false)}>🐞 {t("bugTitle")}</NavLink>
             <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setMenu(false))}>{t("signOut")}</button>
           </div>
         </div>
