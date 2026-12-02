@@ -4,29 +4,45 @@ import { Back, Icon, machineStatus, Photo, Pill, ST_LABEL } from "../components"
 import { useApp } from "../store";
 import { fn, sb, uploadPhoto } from "../lib/supabase";
 import { blobToBase64, fmt, shrink } from "../lib/util";
-import { mLabel, type AiMsg, type Issue, type Machine, type Note } from "../lib/types";
+import { isCar, mLabel, type AiMsg, type Issue, type Machine, type Note } from "../lib/types";
 import { IssueLink } from "./Hours";
 
 /** Add a machine or tool, or edit one. Operators, mechanics and the office can do both. */
-export function MachineForm({ m, onDone }: { m?: Machine; onDone?: () => void }) {
+export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?: () => void; car?: boolean }) {
   const { t, me, toast, reload } = useApp();
-  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? "excav", hours: String(m?.hours ?? 0), service_every: String(m?.service_every ?? 500) };
+  const car = m ? isCar(m) : !!carProp;
+  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: String(m?.hours ?? 0), service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "" };
   const [open, setOpen] = useState(!!m);
   const [f, setF] = useState(init);
   const save = async () => {
     const h = +f.hours || 0;
-    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || 500 };
+    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null } : {}) };
     const { error } = m
       ? await sb.from("machines").update(row).eq("id", m.id)
       // code is an internal id now; people see brand + model
-      : await sb.from("machines").insert({ ...row, company_id: me!.company_id, last_service_hours: h, code: "M-" + crypto.randomUUID().slice(0, 8).toUpperCase() });
+      : await sb.from("machines").insert({ ...row, company_id: me!.company_id, last_service_hours: h, code: (car ? "C-" : "M-") + crypto.randomUUID().slice(0, 8).toUpperCase() });
     toast(error ? t("error") : "✓ " + t(m ? "saved2" : "added"));
     if (!error) { if (!m) { setF(init); setOpen(false); } reload(); onDone?.(); }
   };
   const inp = (k: "name" | "type" | "serial" | "hours" | "service_every", label: string, ph = "", num = false) => (
     <><label className="f" htmlFor={"m-" + k}>{label}</label><input type="text" inputMode={num ? "numeric" : undefined} id={"m-" + k} placeholder={ph} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>
   );
-  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>+ {t("addMachine")}</button>;
+  const addL = car ? "addCar" : "addMachine", editL = car ? "editCar" : "editMachine";
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>+ {t(addL)}</button>;
+  if (car) return (
+    <div className="card">
+      <b>{t(m ? editL : addL)}</b>
+      {inp("name", t("brand"), "Toyota")}
+      {inp("type", t("model"), "Hilux")}
+      {inp("serial", t("plate"), "ABC-123")}
+      {inp("hours", t("odometer"), "", true)}
+      {inp("service_every", t("serviceEveryKm"), "15000", true)}
+      <label className="f" htmlFor="m-insp">{t("inspectionDue")}</label>
+      <input type="date" id="m-insp" value={f.inspection_due} onChange={(e) => setF({ ...f, inspection_due: e.target.value })} />
+      <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t(m ? "saveBtn" : addL)}</button>
+      <button className="linkbtn" style={{ marginTop: 8 }} onClick={() => (m ? onDone?.() : setOpen(false))}>{t("cancel")}</button>
+    </div>
+  );
   return (
     <div className="card">
       <b>{t(m ? "editMachine" : "addMachine")}</b>
@@ -43,28 +59,36 @@ export function MachineForm({ m, onDone }: { m?: Machine; onDone?: () => void })
   );
 }
 
-export function Machines() {
+/** Days until a date (negative = past), or null. */
+export const daysTo = (d?: string | null) => (d ? Math.round((new Date(d + "T12:00:00").getTime() - Date.now()) / 864e5) : null);
+
+export function Machines({ cars }: { cars?: boolean }) {
   const { t, lang, machines, issues } = useApp();
+  const list = machines.filter((m) => isCar(m) === !!cars);
+  const u = cars ? "km" : "h", warnAt = cars ? 1500 : 60;
   return (
     <>
-      <h1>{t("machines")}</h1>
-      <p className="sub">{t("mSub")}</p>
+      <h1>{t(cars ? "cars" : "machines")}</h1>
+      <p className="sub">{t(cars ? "carSub" : "mSub")}</p>
       <div className="list">
-        {machines.map((m) => {
+        {cars && list.length === 0 && <p className="sub">{t("noCars")}</p>}
+        {list.map((m) => {
           const st = machineStatus(issues, m.id), left = m.last_service_hours + m.service_every - m.hours;
+          const insp = daysTo(m.inspection_due);
           return (
             <Link key={m.id} className="card row" to={`/machines/${m.id}`}>
               <span className="mico"><Icon name={m.kind} /></span>
               <div className="grow">
-                <b>{mLabel(m)}</b>{m.serial && <small>{t("serial")} {m.serial}</small>}<br />
-                <small>{fmt(m.hours, lang)} h{left < 0 ? <span style={{ color: "var(--red)" }}> · {t("nextService")} {t("overdue")}</span> : left < 60 ? ` · ${t("nextService")} ${fmt(left, lang)} h` : ""}</small>
+                <b>{mLabel(m)}</b>{m.serial && <small>{cars ? "" : t("serial") + " "}{m.serial}</small>}<br />
+                <small>{fmt(m.hours, lang)} {u}{left < 0 ? <span style={{ color: "var(--red)" }}> · {t("nextService")} {t("overdue")}</span> : left < warnAt ? ` · 🔧 ${fmt(left, lang)} ${u} ${t("left")}` : ""}</small>
+                {insp !== null && insp <= 30 && <><br /><small style={{ color: insp < 0 ? "var(--red)" : "var(--warn)" }}>{t("inspection")} {insp < 0 ? t("overdue") : `${insp} ${t("days")}`}</small></>}
               </div>
               <Pill cls={st}>{t(ST_LABEL[st])}</Pill>
             </Link>
           );
         })}
       </div>
-      <div style={{ marginTop: 12 }}><MachineForm /></div>
+      <div style={{ marginTop: 12 }}><MachineForm car={cars} /></div>
     </>
   );
 }
@@ -157,6 +181,14 @@ export function MachineDetail() {
   if (!m) return null;
 
   const st = machineStatus(issues, m.id), next = m.last_service_hours + m.service_every, left = next - m.hours;
+  const car = isCar(m), u = car ? "km" : "h", insp = daysTo(m.inspection_due);
+  const serviceDone = async () => {
+    const { error } = await sb.from("machines").update({ last_service_hours: m.hours, last_service_date: new Date().toISOString().slice(0, 10) }).eq("id", m.id);
+    if (error) return toast(t("error") + " " + error.message);
+    await sb.from("machine_notes").insert({ company_id: me!.company_id, machine_id: m.id, author_id: me!.id, source: "fix", text: `${t("serviceDone")}: ${fmt(m.hours, lang)} ${u}` });
+    toast("✓ " + t("serviceDoneOk"));
+    reload(); load();
+  };
   const open = issues.filter((i) => i.machine_id === m.id && i.status !== "fixed");
   const fixed = issues.filter((i) => i.machine_id === m.id && i.status === "fixed");
 
@@ -165,7 +197,7 @@ export function MachineDetail() {
     if (!(v > 0)) return;
     const { error } = await sb.from("machines").update({ hours: v }).eq("id", m.id);
     if (error) return toast(t("error"));
-    toast(`✓ ${fmt(v, lang)} h`);
+    toast(`✓ ${fmt(v, lang)} ${u}`);
     reload();
   };
   const ask = async () => {
@@ -197,26 +229,28 @@ export function MachineDetail() {
 
   return (
     <>
-      <Back onClick={() => nav("/machines")} />
+      <Back onClick={() => nav(car ? "/cars" : "/machines")} />
       <div className="mhead">
         <span className="mico" style={{ width: 64, height: 64 }}><Icon name={m.kind} /></span>
-        <div style={{ flex: 1 }}>{m.serial && <small>{t("serial")} {m.serial}</small>}<h1>{mLabel(m)}</h1><Pill cls={st}>{t(ST_LABEL[st])}</Pill></div>
+        <div style={{ flex: 1 }}>{m.serial && <small>{car ? t("plate") : t("serial")} {m.serial}</small>}<h1>{mLabel(m)}</h1><Pill cls={st}>{t(ST_LABEL[st])}</Pill></div>
       </div>
-      {editing ? <div style={{ marginTop: 10 }}><MachineForm m={m} onDone={() => setEditing(false)} /></div> : <button className="linkbtn" style={{ marginTop: 6 }} onClick={() => setEditing(true)}>✎ {t("editMachine")}</button>}
+      {editing ? <div style={{ marginTop: 10 }}><MachineForm m={m} onDone={() => setEditing(false)} /></div> : <button className="linkbtn" style={{ marginTop: 6 }} onClick={() => setEditing(true)}>✎ {t(car ? "editCar" : "editMachine")}</button>}
       <div className="card" style={{ marginTop: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
-          <div><small style={{ color: "var(--mut)" }}>{t("hoursMeter")}</small><div className="meter">{fmt(m.hours, lang)} h</div></div>
+          <div><small style={{ color: "var(--mut)" }}>{t(car ? "odometer" : "hoursMeter")}</small><div className="meter">{fmt(m.hours, lang)} {u}</div></div>
           <div style={{ textAlign: "right" }}>
-            <small style={{ color: "var(--mut)" }}>{t("nextService")} {fmt(next, lang)} h</small><br />
-            <b style={{ color: left < 0 ? "var(--red)" : "inherit" }}>{left < 0 ? `${fmt(-left, lang)} h ${t("overdue")}` : `${fmt(left, lang)} h ${t("left")}`}</b>
+            <small style={{ color: "var(--mut)" }}>{t("nextService")} {fmt(next, lang)} {u}</small><br />
+            <b style={{ color: left < 0 ? "var(--red)" : "inherit" }}>{left < 0 ? `${fmt(-left, lang)} ${u} ${t("overdue")}` : `${fmt(left, lang)} ${u} ${t("left")}`}</b>
           </div>
         </div>
         <div className="bar"><i className={left < 0 ? "r" : "c"} style={{ width: `${Math.min(100, Math.max(0, ((m.hours - m.last_service_hours) / m.service_every) * 100))}%` }} /></div>
         <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end" }}>
-          <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t("updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
+          <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t(car ? "updKm" : "updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
           <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveHours}>OK</button>
         </div>
-        <p className="note">{t("serial")} {m.serial} · {t("year")} {m.year}</p>
+        {car && m.inspection_due && <p style={{ margin: "12px 0 0" }}>{t("inspectionDue")}: <b style={{ color: insp !== null && insp < 0 ? "var(--red)" : insp !== null && insp <= 30 ? "var(--warn)" : "inherit" }}>{new Date(m.inspection_due + "T12:00:00").toLocaleDateString(lang)}</b></p>}
+        <button className="btn sm ghost" onClick={serviceDone}>🔧 {t("serviceDone")}</button>
+        <p className="note">{m.last_service_date ? `${t("lastService")}: ${new Date(m.last_service_date + "T12:00:00").toLocaleDateString(lang)} · ${fmt(m.last_service_hours, lang)} ${u}` : car ? "" : `${t("serial")} ${m.serial ?? "–"} · ${t("year")} ${m.year ?? "–"}`}</p>
       </div>
       <Link className="btn" to={`/report?m=${m.id}`}>{t("reportIssue")}</Link>
 

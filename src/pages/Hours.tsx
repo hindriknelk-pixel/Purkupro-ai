@@ -145,7 +145,7 @@ export function Today() {
           <label className="f" htmlFor="f-mach">{t("machine")}</label>
           <select id="f-mach" value={F.machine_id ?? ""} onChange={(e) => set({ machine_id: e.target.value || null })}>
             <option value="">{t("noMachine")}</option>
-            {machines.filter((m) => m.kind !== "tool").map((m) => <option key={m.id} value={m.id}>{mLabel(m)}</option>)}
+            {machines.filter((m) => m.kind !== "tool" && m.kind !== "car").map((m) => <option key={m.id} value={m.id}>{mLabel(m)}</option>)}
           </select>
         </>)}
         {!own && (

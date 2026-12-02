@@ -52,3 +52,9 @@ select pg_temp.check((select qty from stock_items where name='Chain oil') is nul
 select pg_temp.check((select count(*) from stock_moves) = 3, 'mechanic sees the whole log');
 reset role;
 rollback;
+-- 0008: a work car can be added and reported like a machine.
+begin;
+insert into companies (id,name) values ('10000000-0000-0000-0000-0000000000e1','Cars');
+insert into machines (company_id,code,name,kind,hours,service_every,inspection_due) values ('10000000-0000-0000-0000-0000000000e1','C-1','Toyota','car',120000,15000,'2027-03-01');
+do $$ begin if (select count(*) from machines where kind='car') <> 1 then raise exception 'FAILED: work car'; end if; raise notice 'ok: work car is saved with inspection date'; end $$;
+rollback;
