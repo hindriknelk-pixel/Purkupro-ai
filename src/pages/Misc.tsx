@@ -5,9 +5,10 @@ import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, today, perLbl } from "../lib/util";
 import { LANGS } from "../lib/strings";
-import type { Role } from "../lib/types";
+import { usesMachines, type Role } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
+import { AddMachine } from "./Machines";
 
 // ---------- Home ----------
 export function Home() {
@@ -21,6 +22,7 @@ export function Home() {
   const mine = issues.filter((i) => i.reported_by === me!.id).slice(0, 3);
   const list = me!.role === "mechanic" ? active : mine.length ? mine : active.slice(0, 3);
   const company = rooms.find((r) => r.kind === "company");
+  const mach = usesMachines(me!.role);
   return (
     <>
       <div className="hero">
@@ -31,12 +33,14 @@ export function Home() {
       {logged !== null && <div className={"status " + (logged ? "ok" : "bad")}>{logged ? "✓" : "!"} {logged ? t("logged") : t("notLogged")}</div>}
       <div className="tiles">
         <Link className="tile y" to="/today"><Icon name="today" /><b>{t("quickLog")}</b></Link>
-        <Link className="tile k" to="/report"><Icon name="issues" /><b>{t("quickIssue")}</b></Link>
-        <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>
+        {mach && <Link className="tile k" to="/report"><Icon name="issues" /><b>{t("quickIssue")}</b></Link>}
+        {mach && <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>}
       </div>
       {company && (<><h2>{t("chat")}</h2><div className="list"><RoomRowLink r={company} /></div></>)}
-      <h2>{me!.role === "mechanic" ? t("openIss") : t("issues")}</h2>
-      <div className="list">{list.length ? list.map((i) => <IssueLink key={i.id} id={i.id} />) : <p className="sub">{t("noIssues")}</p>}</div>
+      {mach && (<>
+        <h2>{me!.role === "mechanic" ? t("openIss") : t("issues")}</h2>
+        <div className="list">{list.length ? list.map((i) => <IssueLink key={i.id} id={i.id} />) : <p className="sub">{t("noIssues")}</p>}</div>
+      </>)}
     </>
   );
 }
@@ -82,7 +86,6 @@ export function People() {
   const { t, people, sites, machines, toast, reload } = useApp();
   const [inv, setInv] = useState({ email: "", full_name: "", role: "worker" as Role, lang: "fi" });
   const [site, setSite] = useState({ name: "", client_name: "", client_email: "", sign_period: "month" });
-  const [mach, setMach] = useState({ code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" });
   const { me } = useApp();
   const invite = async () => {
     try {
@@ -99,12 +102,6 @@ export function People() {
     toast(error ? t("error") : "✓ " + t("added"));
     if (!error) { setSite({ name: "", client_name: "", client_email: "", sign_period: "month" }); reload(); }
   };
-  const addMachine = async () => {
-    const h = +mach.hours || 0;
-    const { error } = await sb.from("machines").insert({ ...mach, company_id: me!.company_id, hours: h, last_service_hours: h, service_every: +mach.service_every || 500 });
-    toast(error ? t("error") : "✓ " + t("added"));
-    if (!error) { setMach({ code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" }); reload(); }
-  };
   const inp = (v: string, f: (s: string) => void, id: string, label: string) => (
     <><label className="f" htmlFor={id}>{label}</label><input type="text" id={id} value={v} onChange={(e) => f(e.target.value)} /></>
   );
@@ -118,7 +115,7 @@ export function People() {
         {inp(inv.full_name, (v) => setInv({ ...inv, full_name: v }), "iv-n", t("fullName"))}
         {inp(inv.email, (v) => setInv({ ...inv, email: v }), "iv-e", t("email"))}
         <label className="f" htmlFor="iv-r">{t("role")}</label>
-        <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
+        <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
         <button className="btn dark" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
@@ -136,17 +133,7 @@ export function People() {
       </div>
       <h2>{t("machines")}</h2>
       <p className="sub">{machines.map((m) => m.code).join(", ")}</p>
-      <div className="card">
-        <b>{t("addMachine")}</b>
-        {inp(mach.code, (v) => setMach({ ...mach, code: v }), "m-c", t("code"))}
-        {inp(mach.name, (v) => setMach({ ...mach, name: v }), "m-n", t("name"))}
-        {inp(mach.type, (v) => setMach({ ...mach, type: v }), "m-t", t("typeL"))}
-        <label className="f" htmlFor="m-k">{t("kindL")}</label>
-        <select id="m-k" value={mach.kind} onChange={(e) => setMach({ ...mach, kind: e.target.value })}><option value="excav">Excavator</option><option value="loader">Loader</option><option value="robot">Robot</option><option value="tool">Tool</option></select>
-        {inp(mach.hours, (v) => setMach({ ...mach, hours: v }), "m-h", t("hoursMeter"))}
-        {inp(mach.service_every, (v) => setMach({ ...mach, service_every: v }), "m-s", t("nextService") + " (h)")}
-        <button className="btn dark" disabled={!mach.code.trim() || !mach.name.trim()} onClick={addMachine}>{t("addMachine")}</button>
-      </div>
+      <AddMachine />
     </>
   );
 }

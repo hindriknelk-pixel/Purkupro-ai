@@ -5,7 +5,7 @@ import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
-import type { Entry, Sheet } from "../lib/types";
+import { usesMachines, type Entry, type Sheet } from "../lib/types";
 
 /** A person's day entries for one month, with offline cache and queued days merged in. */
 export function useEntries(userId: string | null | undefined, ym: string) {
@@ -101,11 +101,13 @@ export function Today() {
           <div><label className="f" htmlFor="f-end">{t("end")}</label><input type="time" id="f-end" step={900} value={F.end_time.slice(0, 5)} onChange={(e) => e.target.value && set({ end_time: e.target.value })} /></div>
           <div><label className="f" htmlFor="f-brk">{t("brk")}</label><select id="f-brk" value={F.break_min} onChange={(e) => set({ break_min: +e.target.value })}>{[0, 30, 45, 60].map((b) => <option key={b} value={b}>{b} min</option>)}</select></div>
         </div>
-        <label className="f" htmlFor="f-mach">{t("machine")}</label>
-        <select id="f-mach" value={F.machine_id ?? ""} onChange={(e) => set({ machine_id: e.target.value || null })}>
-          <option value="">{t("noMachine")}</option>
-          {machines.filter((m) => m.kind !== "tool").map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}
-        </select>
+        {usesMachines(me!.role) && (<>
+          <label className="f" htmlFor="f-mach">{t("machine")}</label>
+          <select id="f-mach" value={F.machine_id ?? ""} onChange={(e) => set({ machine_id: e.target.value || null })}>
+            <option value="">{t("noMachine")}</option>
+            {machines.filter((m) => m.kind !== "tool").map((m) => <option key={m.id} value={m.id}>{m.code} {m.name}</option>)}
+          </select>
+        </>)}
         {!own && (
           <label className="switch"><input type="checkbox" checked={F.same} onChange={(e) => set({ same: e.target.checked, client_hours: Math.max(0, paid - 0.5), reason: F.reason || "r_travel" })} />{t("same")}</label>
         )}

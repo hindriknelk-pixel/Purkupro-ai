@@ -9,6 +9,17 @@ Mobile web app for PurkuPro Oy (demolition, Vantaa). Install it on the phone fro
 - **Chat:** a whole-company chat, plus work-site chats that only the office can start. Each message has a Translate button.
 - Finnish, Estonian, English and Russian. Every table is split by company, so later it can serve other companies too.
 
+## Roles
+
+| Role | Sees |
+|---|---|
+| Worker (regular) | Own hours, own client sheets, chat. No machines or repairs. |
+| Operator | Same, plus machines, repair reports, the repair assistant, and adding machines. |
+| Mechanic | Same as operator, plus starting and fixing repairs. |
+| Office | Everything: everyone's hours and sheets, settings, inviting people, starting site chats. |
+
+A person marked as developer (`profiles.is_dev`, set in the SQL editor) gets a "try the app as" switch in the menu. It changes their own role, so they see exactly what that role sees.
+
 ## How it's built
 
 | Part | What |
@@ -22,7 +33,7 @@ Mobile web app for PurkuPro Oy (demolition, Vantaa). Install it on the phone fro
 ## Set up (one time)
 
 1. **Supabase:** create a project at supabase.com, in an EU region (for example Frankfurt).
-2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `supabase/seed.sql`.
+2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `0003_roles.sql`, then `supabase/seed.sql`.
 3. **Logins:** go to Authentication, then Sign In / Providers. Turn **off** "Allow new users to sign up", because the office invites people. Under URL Configuration, set Site URL to the app's address.
 4. **Your office user:** in Authentication, then Users, choose "Add user" and enter your email and a password. Then run the commented `insert into profiles ...` at the bottom of `seed.sql` with your email and name.
 5. **Server functions:** with the [Supabase CLI](https://supabase.com/docs/guides/cli):

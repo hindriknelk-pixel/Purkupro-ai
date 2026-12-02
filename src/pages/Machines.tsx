@@ -7,6 +7,37 @@ import { blobToBase64, fmt, shrink } from "../lib/util";
 import type { AiMsg, Issue, Note } from "../lib/types";
 import { IssueLink } from "./Hours";
 
+/** Add a machine or tool. Operators, mechanics and the office can all add. */
+export function AddMachine() {
+  const { t, me, toast, reload } = useApp();
+  const empty = { code: "", name: "", kind: "excav", type: "", hours: "0", service_every: "500" };
+  const [open, setOpen] = useState(false);
+  const [mach, setMach] = useState(empty);
+  const add = async () => {
+    const h = +mach.hours || 0;
+    const { error } = await sb.from("machines").insert({ ...mach, company_id: me!.company_id, hours: h, last_service_hours: h, service_every: +mach.service_every || 500 });
+    toast(error ? t("error") : "✓ " + t("added"));
+    if (!error) { setMach(empty); setOpen(false); reload(); }
+  };
+  const inp = (k: keyof typeof empty, label: string) => (
+    <><label className="f" htmlFor={"m-" + k}>{label}</label><input type="text" id={"m-" + k} value={mach[k]} onChange={(e) => setMach({ ...mach, [k]: e.target.value })} /></>
+  );
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>+ {t("addMachine")}</button>;
+  return (
+    <div className="card">
+      <b>{t("addMachine")}</b>
+      {inp("code", t("code"))}
+      {inp("name", t("name"))}
+      {inp("type", t("typeL"))}
+      <label className="f" htmlFor="m-kind">{t("kindL")}</label>
+      <select id="m-kind" value={mach.kind} onChange={(e) => setMach({ ...mach, kind: e.target.value })}><option value="excav">Excavator</option><option value="loader">Loader</option><option value="robot">Robot</option><option value="tool">Tool</option></select>
+      {inp("hours", t("hoursMeter"))}
+      {inp("service_every", t("nextService") + " (h)")}
+      <button className="btn dark" disabled={!mach.code.trim() || !mach.name.trim()} onClick={add}>{t("addMachine")}</button>
+    </div>
+  );
+}
+
 export function Machines() {
   const { t, lang, machines, issues } = useApp();
   return (
@@ -28,6 +59,7 @@ export function Machines() {
           );
         })}
       </div>
+      <div style={{ marginTop: 12 }}><AddMachine /></div>
     </>
   );
 }

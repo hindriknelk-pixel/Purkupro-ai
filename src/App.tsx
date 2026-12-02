@@ -5,20 +5,31 @@ import { useApp } from "./store";
 import { sb } from "./lib/supabase";
 import { initials } from "./lib/util";
 import { LANGS, type Lang } from "./lib/strings";
+import { usesMachines, type Role } from "./lib/types";
 import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./pages/Hours";
 import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
 import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
 import { Home, Login, People, Sign } from "./pages/Misc";
 
 const TABS = {
+  laborer: ["home", "today", "month", "sheets", "chat"],
   worker: ["home", "today", "month", "sheets", "chat", "machines"],
   mechanic: ["home", "today", "month", "chat", "issues", "machines"],
   boss: ["overview", "sheets", "chat", "issues", "machines"],
 } as const;
 const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", overview: "/" };
 
+const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
+
 function Shell() {
-  const { t, me, lang, setLang, issues, online, outbox } = useApp();
+  const { t, me, lang, setLang, issues, online, outbox, reload, toast } = useApp();
+  const viewAs = async (r: Role) => {
+    const { error } = await sb.rpc("dev_set_role", { new_role: r });
+    if (error) return toast(t("error"));
+    await reload();
+    setMenu(false);
+  };
+  const mach = usesMachines(me!.role);
   const [menu, setMenu] = useState(false);
   const { rooms } = useRooms();
   const loc = useLocation();
@@ -47,10 +58,10 @@ function Shell() {
           <Route path="/sheets" element={<Sheets />} />
           <Route path="/sheets/:siteId/:start" element={<SheetDetail />} />
           <Route path="/overview/:uid/:ym" element={<WorkerMonth />} />
-          <Route path="/machines" element={<Machines />} />
-          <Route path="/machines/:id" element={<MachineDetail />} />
-          <Route path="/issues" element={<Issues />} />
-          <Route path="/report" element={<NewIssue />} />
+          <Route path="/machines" element={mach ? <Machines /> : <Navigate to="/" />} />
+          <Route path="/machines/:id" element={mach ? <MachineDetail /> : <Navigate to="/" />} />
+          <Route path="/issues" element={mach ? <Issues /> : <Navigate to="/" />} />
+          <Route path="/report" element={mach ? <NewIssue /> : <Navigate to="/" />} />
           <Route path="/chat" element={<ChatList />} />
           <Route path="/chat/new" element={me!.role === "boss" ? <NewRoom /> : <Navigate to="/chat" />} />
           <Route path="/chat/:id" element={<ChatRoom />} />
@@ -74,6 +85,15 @@ function Shell() {
             <h2 style={{ marginTop: 0 }}>{me!.full_name}</h2>
             <p className="sub">{t("role_" + me!.role)}</p>
             {me!.role === "boss" && <NavLink className="btn ghost" to="/settings" onClick={() => setMenu(false)}>{t("settings")}</NavLink>}
+            {me!.is_dev && (
+              <div className="card" style={{ margin: "12px 0" }}>
+                <b>{t("devTitle")}</b>
+                <div className="chips" style={{ marginTop: 8 }}>
+                  {ROLES.map((r) => <button key={r} className={"chip" + (r === me!.role ? " on" : "")} onClick={() => viewAs(r)}>{t("role_" + r)}</button>)}
+                </div>
+                <p className="note">{t("devNote")}</p>
+              </div>
+            )}
             <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setMenu(false))}>{t("signOut")}</button>
           </div>
         </div>

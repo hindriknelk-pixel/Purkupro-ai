@@ -15,7 +15,7 @@ export const admin = (): SupabaseClient =>
     auth: { persistSession: false },
   });
 
-export type Caller = { id: string; company_id: string; role: "worker" | "mechanic" | "boss"; full_name: string; lang: string };
+export type Caller = { id: string; company_id: string; role: "laborer" | "worker" | "mechanic" | "boss"; full_name: string; lang: string };
 
 /** Who is calling, from their login token. Throws a Response on failure. */
 export async function caller(req: Request, db: SupabaseClient): Promise<Caller> {
