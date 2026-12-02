@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Back, Icon, Photo } from "../components";
 import { cache, useApp } from "../store";
-import { fn, sb, uploadPhoto } from "../lib/supabase";
+import { fn, liveChannel, sb, uploadPhoto } from "../lib/supabase";
 import { initials, shrink, stamp } from "../lib/util";
 import type { ChatMsg, Room } from "../lib/types";
 
@@ -37,7 +37,7 @@ export function useRooms() {
   }, [me, online, tick]);
   useEffect(() => {
     if (!me) return;
-    const ch = sb.channel("chat-list").on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => setTick((x) => x + 1)).subscribe();
+    const ch = liveChannel("chat-list").on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => setTick((x) => x + 1)).subscribe();
     return () => {
       sb.removeChannel(ch);
     };
@@ -139,8 +139,7 @@ export function ChatRoom() {
       }
     });
     markRead();
-    const ch = sb
-      .channel("room-" + id)
+    const ch = liveChannel("room-" + id)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `room_id=eq.${id}` }, (p) => {
         setMsgs((m) => (m.some((x) => x.id === (p.new as ChatMsg).id) ? m : [...m, p.new as ChatMsg]));
         markRead();
