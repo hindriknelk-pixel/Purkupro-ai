@@ -30,6 +30,9 @@ create table if not exists private.push_config (
   url text not null,
   secret text not null
 );
+-- RLS on with no policies: only the table owner (the trigger below, which is
+-- security definer) and the SQL editor can read it.
+alter table private.push_config enable row level security;
 
 create or replace function notify_chat_message() returns trigger
 language plpgsql security definer set search_path = public, private as $$
