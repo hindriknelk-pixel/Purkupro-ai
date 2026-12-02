@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ClientPaper, Icon, MonthNav, MonthPaper, Pill, Back, missingDays } from "../components";
+import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, missingDays } from "../components";
 import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
@@ -349,7 +349,7 @@ export function SheetDetail() {
 
 // ---------- Office overview ----------
 export function Overview() {
-  const { t, lang, people, sites, issues, site, person } = useApp();
+  const { t, lang, me, people, sites, issues, site, person } = useApp();
   const [ym, setYm] = useState(payrollMonth);
   const { entries } = useEntries(null, ym);
   const { sheets } = useSheets(null);
@@ -382,6 +382,11 @@ export function Overview() {
 
   return (
     <>
+      <div className="hero">
+        <Logo big />
+        <div className="hi"><b>{t("hello")}, {me!.full_name.split(" ")[0]}</b><small>{dname(today(), lang, { weekday: "long", day: "numeric", month: "long" })}</small></div>
+      </div>
+      <div className="stripe" style={{ margin: "0 -16px" }} />
       <h1>{t("overview")}</h1>
       <p className="sub">{t("bossSub")}</p>
       <MonthNav ym={ym} setYm={setYm} />
