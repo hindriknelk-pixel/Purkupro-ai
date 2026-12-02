@@ -17,23 +17,40 @@ export async function pushState(): Promise<PushState> {
   return sub && Notification.permission === "granted" ? "on" : "off";
 }
 
-/** Asks permission, subscribes this phone and saves it. Throws "notSetUp" if the server has no keys yet. */
+/** A step that failed, so the app can say where it stopped. */
+export class PushError extends Error { constructor(public step: string, msg: string) { super(msg); } }
+
+const step = <T,>(name: string, p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new Error("timeout")), ms))])
+    .catch((e) => { throw e instanceof PushError ? e : new PushError(name, (e as Error)?.message || String(e)); });
+
+/** The app's service worker, registering it again if the phone lost it. */
+async function worker() {
+  let reg = await navigator.serviceWorker.getRegistration();
+  if (!reg) reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  if (reg.active) return reg;
+  return navigator.serviceWorker.ready;
+}
+
+/** Asks permission, subscribes this phone and saves it. Throws PushError("denied" | "notSetUp" | step). */
 export async function enablePush() {
-  const perm = await Notification.requestPermission();
-  if (perm !== "granted") throw new Error("denied");
-  const r = await fetch("/api/push").then((x) => x.json()).catch(() => ({}));
-  if (!r.publicKey) throw new Error("notSetUp");
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
+  // Permission first, straight from the tap, so iPhone shows the prompt.
+  const perm = await step("permission", Notification.requestPermission(), 60000);
+  if (perm !== "granted") throw new PushError("denied", perm);
+  const res = await step("server", fetch("/api/push", { cache: "no-store" }), 10000);
+  const r = await res.json().catch(() => ({} as { publicKey?: string }));
+  if (!r.publicKey) throw new PushError("notSetUp", "HTTP " + res.status);
+  const reg = await step("worker", worker(), 10000);
+  let sub = await step("subscribe", reg.pushManager.getSubscription(), 10000);
   if (sub) {
     // re-subscribe if the server key changed
     const cur = sub.options.applicationServerKey;
     if (cur && b64u(cur) !== r.publicKey) { await sub.unsubscribe(); sub = null; }
   }
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(r.publicKey) });
+  if (!sub) sub = await step("subscribe", reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64u(r.publicKey) }), 20000);
   const j = sub.toJSON();
-  const { error } = await sb.from("push_subscriptions").upsert({ endpoint: j.endpoint!, p256dh: j.keys!.p256dh, auth: j.keys!.auth });
-  if (error) throw error;
+  const { error } = await step("save", Promise.resolve(sb.from("push_subscriptions").upsert({ endpoint: j.endpoint!, p256dh: j.keys!.p256dh, auth: j.keys!.auth })), 15000);
+  if (error) throw new PushError("save", error.message);
 }
 
 export async function disablePush() {
