@@ -22,7 +22,7 @@ const PATH: Record<string, string> = { home: "/", today: "/today", month: "/mont
 const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
 
 function Shell() {
-  const { t, me, lang, setLang, issues, online, outbox, reload, toast } = useApp();
+  const { t, me, lang, setLang, issues, online, outbox, outboxErr, flush, reload, toast } = useApp();
   const viewAs = async (r: Role) => {
     const { error } = await sb.rpc("dev_set_role", { new_role: r });
     if (error) return toast(t("error"));
@@ -49,7 +49,13 @@ function Shell() {
         </div>
       </header>
       <div className="stripe" />
-      {(!online || outbox.length > 0) && <div className="status bad" style={{ margin: "10px 16px 0" }}>{!online ? t("offline") : `${outbox.length} ${t("queued")}`}</div>}
+      {(!online || outbox.length > 0) && (
+        <div className="status bad" style={{ margin: "10px 16px 0", display: "block" }}>
+          {!online ? t("offline") : `${outbox.length} ${t("queued")}`}
+          {online && outboxErr && <small style={{ display: "block", opacity: 0.8, wordBreak: "break-word" }}>{outboxErr}</small>}
+          {online && outbox.length > 0 && <button className="linkbtn" onClick={flush}>{t("retry")}</button>}
+        </div>
+      )}
       <main>
         <Routes>
           <Route path="/" element={me!.role === "boss" ? <Overview /> : <Home />} />
