@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { Icon, Logo } from "./components";
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Icon, Logo, MenuCtx } from "./components";
 import { useApp } from "./store";
 import { sb } from "./lib/supabase";
 import { initials } from "./lib/util";
@@ -30,35 +30,31 @@ function Shell() {
     const { error } = await sb.rpc("dev_set_role", { new_role: r });
     if (error) return toast(t("error"));
     await reload();
-    setMenu(false);
+    setProfile(false);
   };
   const mach = usesMachines(me!.role);
   const loc = useLocation();
   const [menu, setMenu] = useState(false);
-  useEffect(() => {
-    const open = () => setMenu(true);
-    addEventListener("pp-menu", open);
-    return () => removeEventListener("pp-menu", open);
-  }, []);
-  useEffect(() => setMenu(false), [loc.pathname]);
+  const [profile, setProfile] = useState(false);
+  useEffect(() => { setMenu(false); setProfile(false); }, [loc.pathname]);
   const { rooms } = useRooms();
   const lowStock = useLowStock();
   const tabs = TABS[me!.role];
   const openIss = issues.filter((i) => i.status !== "fixed").length;
   const unread = rooms.reduce((a, r) => a + r.unread, 0);
-  const label = (x: string) => (x === "month" ? t("tab_month") : x === "sheets" ? t("tab_sheets") : t(x));
   const count = (x: string) => (x === "issues" ? openIss : x === "chat" ? unread : x === "storage" ? lowStock : 0);
   const total = tabs.reduce((a, x) => a + count(x), 0);
   const isOn = (x: string) => loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x]));
   return (
+    <MenuCtx.Provider value={{ open: () => setMenu(true), count: total }}>
     <div className="app">
       <header className="top">
-        <Logo menu badge={total} />
+        <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none" }}><Logo /></Link>
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
           </select>
-          <button className="who" onClick={() => setMenu(true)} aria-label={t("settings")}><i>{initials(me!.full_name)}</i></button>
+          <button className="who" onClick={() => setProfile(true)} aria-label={t("settings")}><i>{initials(me!.full_name)}</i></button>
         </div>
       </header>
       <div className="stripe" />
@@ -90,21 +86,28 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
-      {menu && (
-        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
+      <div className={"drawer" + (menu ? " open" : "")} aria-hidden={!menu} onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
+        <nav>
+          <div className="drawer-head">
+            <Logo />
+            <button className="drawer-x" onClick={() => setMenu(false)} aria-label="×">×</button>
+          </div>
+          <div className="stripe" />
+          {tabs.map((x) => (
+            <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={isOn(x) ? "on" : ""} onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1}>
+              <Icon name={x} />
+              <span>{t(x)}</span>
+              {count(x) > 0 && <em>{count(x)}</em>}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+      {profile && (
+        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setProfile(false)}>
           <div>
-            <nav className="menu-grid">
-              {tabs.map((x) => (
-                <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={isOn(x) ? "on" : ""} onClick={() => setMenu(false)}>
-                  <Icon name={x} />
-                  <span>{label(x)}</span>
-                  {count(x) > 0 && <em>{count(x)}</em>}
-                </NavLink>
-              ))}
-            </nav>
-            <h2>{me!.full_name}</h2>
+            <h2 style={{ marginTop: 0 }}>{me!.full_name}</h2>
             <p className="sub">{t("role_" + me!.role)}</p>
-            {me!.role === "boss" && <NavLink className="btn ghost" to="/settings" onClick={() => setMenu(false)}>{t("settings")}</NavLink>}
+            {me!.role === "boss" && <NavLink className="btn ghost" to="/settings" onClick={() => setProfile(false)}>{t("settings")}</NavLink>}
             {me!.is_dev && (
               <div className="card" style={{ margin: "12px 0" }}>
                 <b>{t("devTitle")}</b>
@@ -114,12 +117,13 @@ function Shell() {
                 <p className="note">{t("devNote")}</p>
               </div>
             )}
-            <NavLink className="btn ghost" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} onClick={() => setMenu(false)}>🐞 {t("bugTitle")}</NavLink>
-            <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setMenu(false))}>{t("signOut")}</button>
+            <NavLink className="btn ghost" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} onClick={() => setProfile(false)}>🐞 {t("bugTitle")}</NavLink>
+            <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setProfile(false))}>{t("signOut")}</button>
           </div>
         </div>
       )}
     </div>
+    </MenuCtx.Provider>
   );
 }
 
