@@ -22,9 +22,8 @@ export const Logo = ({ big, menu }: { big?: boolean; menu?: boolean }) => {
     <>
       <span className="logo-badge">
         <img src="/badge.svg" alt="" />
-        {withMenu && <span className="mtab"><i />{t("menu")}<i />{m!.count > 0 && <em>{m!.count}</em>}</span>}
       </span>
-      <b>PURKUPRO</b>
+      <b>PURKUPRO{withMenu && <span className="mtab"><i />{t("menu")}<i />{m!.count > 0 && <em>{m!.count}</em>}</span>}</b>
     </>
   );
   const cls = "logo" + (big ? " big" : "") + (withMenu ? " has-menu" : "");

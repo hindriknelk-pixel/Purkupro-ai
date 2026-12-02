@@ -30,12 +30,13 @@ input.filled{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
 button.logo{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
 .logo-badge{position:relative;display:inline-grid;justify-items:center;flex:none;z-index:1}
 .logo.has-menu .logo-badge img{position:relative;z-index:1}
-.mtab{position:absolute;top:calc(100% - 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--y);color:#111;font:900 14px/1 Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:14px 11px 7px;white-space:nowrap;z-index:0;
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px));filter:drop-shadow(0 2px 0 #000)}
+.mtab{position:absolute;top:100%;left:-12px;display:flex;align-items:center;gap:8px;background:var(--y);color:#111;font:900 14px/1 Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-shadow:none;padding:9px 12px 8px;white-space:nowrap;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px))}
 .mtab i{width:8px;height:8px;background:#111;flex:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .mtab em{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;font:700 10px/1 Archivo;font-style:normal;letter-spacing:0;padding:3px 5px;border-radius:999px}
-.hero .logo.has-menu{align-self:flex-start;margin-bottom:24px}
-.hero .logo.has-menu:active .mtab{transform:translateX(-50%) translateY(2px)}
+.hero .logo.has-menu{align-self:flex-start;margin:0 0 30px -8px}
+.hero .logo.has-menu b{border-bottom-left-radius:0}
+.hero .logo.has-menu:active .mtab{transform:translateY(2px)}
 main{padding-bottom:40px}
 /* Side menu */
 .drawer{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,0);pointer-events:none;transition:background .2s}
