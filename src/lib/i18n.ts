@@ -3,6 +3,7 @@ import { BASE, type Lang } from "./strings";
 // Strings that only the real app needs (login, office admin, sending, offline)
 const EXTRA: Record<Lang, Record<string, string>> = {
   en: {
+    taskOwn: "Or write the task yourself",
     role_laborer: "Worker", role_worker: "Operator", devTitle: "Developer: try the app as", devNote: "Changes your own role so you see exactly what that person sees. Switch back to Office any time.",
     signIn: "Sign in", email: "Email", password: "Password", sendLink: "Email me a login link", linkSent: "Check your email for the login link.",
     usePassword: "Use a password instead", useLink: "Use an email link instead", signOut: "Sign out", loginFailed: "Login failed. Check email and password.",
@@ -15,6 +16,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "This link is not valid. Ask PurkuPro for a new one.", myLanguage: "My language", clientPeriod: "Period",
   },
   fi: {
+    taskOwn: "Tai kirjoita työtehtävä itse",
     role_laborer: "Työntekijä", role_worker: "Koneenkuljettaja", devTitle: "Kehittäjä: kokeile sovellusta roolina", devNote: "Vaihtaa oman roolisi, joten näet täsmälleen saman kuin se henkilö. Vaihda takaisin Toimistoon milloin vain.",
     signIn: "Kirjaudu", email: "Sähköposti", password: "Salasana", sendLink: "Lähetä kirjautumislinkki", linkSent: "Katso sähköpostistasi kirjautumislinkki.",
     usePassword: "Käytä salasanaa", useLink: "Käytä sähköpostilinkkiä", signOut: "Kirjaudu ulos", loginFailed: "Kirjautuminen epäonnistui. Tarkista sähköposti ja salasana.",
@@ -27,6 +29,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "Linkki ei ole voimassa. Pyydä PurkuProlta uusi.", myLanguage: "Oma kieli", clientPeriod: "Jakso",
   },
   et: {
+    taskOwn: "Või kirjuta töö ise",
     role_laborer: "Tööline", role_worker: "Masinajuht", devTitle: "Arendaja: proovi rakendust rollina", devNote: "Muudab sinu enda rolli, nii näed täpselt sama mis see inimene. Vaheta igal ajal tagasi Kontorisse.",
     signIn: "Logi sisse", email: "E-post", password: "Parool", sendLink: "Saada sisselogimise link", linkSent: "Vaata e-postist sisselogimise linki.",
     usePassword: "Kasuta parooli", useLink: "Kasuta e-posti linki", signOut: "Logi välja", loginFailed: "Sisselogimine ebaõnnestus. Kontrolli e-posti ja parooli.",
@@ -39,6 +42,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "See link ei kehti. Küsi PurkuProlt uus.", myLanguage: "Minu keel", clientPeriod: "Periood",
   },
   ru: {
+    taskOwn: "Или напишите работу сами",
     role_laborer: "Рабочий", role_worker: "Машинист", devTitle: "Разработчик: открыть приложение как", devNote: "Меняет вашу роль, и вы видите ровно то же, что этот человек. Вернуться в Офис можно в любой момент.",
     signIn: "Войти", email: "Эл. почта", password: "Пароль", sendLink: "Прислать ссылку для входа", linkSent: "Проверьте почту, там ссылка для входа.",
     usePassword: "Войти с паролем", useLink: "Войти по ссылке из почты", signOut: "Выйти", loginFailed: "Не удалось войти. Проверьте почту и пароль.",

@@ -69,7 +69,7 @@ export function Today() {
 
   const save = async () => {
     const e: Entry = {
-      user_id: me!.id, work_date: sel, site_id: F.site_id, task: F.task, start_time: F.start_time.slice(0, 5), end_time: F.end_time.slice(0, 5), break_min: F.break_min,
+      user_id: me!.id, work_date: sel, site_id: F.site_id, task: F.task.trim(), start_time: F.start_time.slice(0, 5), end_time: F.end_time.slice(0, 5), break_min: F.break_min,
       paid_hours: paid, client_hours: client, machine_id: F.machine_id || null,
       reason: own ? "r_own" : client < paid ? F.reason || "r_travel" : null,
     };
@@ -96,6 +96,9 @@ export function Today() {
         <div className="chips">
           {Object.keys(TASKS).map((k) => <button key={k} className={"chip" + (k === F.task ? " on" : "")} onClick={() => set({ task: k })}>{TASKS[k][lang]}</button>)}
         </div>
+        <input type="text" aria-label={t("taskOwn")} placeholder={t("taskOwn")} style={{ marginTop: 8 }} className={TASKS[F.task] ? "" : "filled"}
+          value={TASKS[F.task] ? "" : F.task} maxLength={80}
+          onChange={(e) => set({ task: e.target.value })} onBlur={(e) => !e.target.value.trim() && set({ task: "purku" })} />
         <div className="three">
           <div><label className="f" htmlFor="f-start">{t("start")}</label><input type="time" id="f-start" step={900} value={F.start_time.slice(0, 5)} onChange={(e) => e.target.value && set({ start_time: e.target.value })} /></div>
           <div><label className="f" htmlFor="f-end">{t("end")}</label><input type="time" id="f-end" step={900} value={F.end_time.slice(0, 5)} onChange={(e) => e.target.value && set({ end_time: e.target.value })} /></div>
@@ -129,7 +132,7 @@ export function Today() {
             <div className="chips">{["r_travel", "r_repair", "r_own"].map((r) => <button key={r} className={"chip" + (F.reason === r ? " on" : "")} onClick={() => set({ reason: r })}>{t(r)}</button>)}</div>
           </>
         )}
-        <button className="btn" onClick={save} disabled={!F.site_id}>{ex ? t("update") : t("save")}</button>
+        <button className="btn" onClick={save} disabled={!F.site_id || !F.task.trim()}>{ex ? t("update") : t("save")}</button>
         <p className="note">✓ {t("offline")}</p>
       </div>
     </>
