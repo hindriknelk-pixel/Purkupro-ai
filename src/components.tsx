@@ -13,7 +13,7 @@ export const Icon = ({ name, style }: { name: string; style?: React.CSSPropertie
 
 export const Logo = ({ big }: { big?: boolean }) => (
   <span className={"logo" + (big ? " big" : "")}>
-    <img src="/badge.png" alt="" />
+    <img src="/badge.svg" alt="" />
     <b>PURKUPRO</b>
   </span>
 );
