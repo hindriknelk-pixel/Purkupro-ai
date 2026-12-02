@@ -54,7 +54,7 @@ export function Today() {
     paid_hours: 0, client_hours: 0, reason: null, machine_id: last?.machine_id ?? null,
   };
   const [F, setF] = useState<Entry & { same: boolean }>({ ...base, same: !base.reason });
-  useEffect(() => setF({ ...base, work_date: sel, same: !base.reason }), [sel, ex?.work_date, ex?.start_time]); // eslint-disable-line
+  useEffect(() => { setF({ ...base, work_date: sel, same: !base.reason }); setNewSite(null); }, [sel, ex?.work_date, ex?.start_time]); // eslint-disable-line
   const site = sites.find((s) => s.id === F.site_id);
   const own = newSite === null && isOwn(site);
   const paid = hoursOf(F.start_time.slice(0, 5), F.end_time.slice(0, 5), F.break_min);
@@ -72,9 +72,14 @@ export function Today() {
     );
   });
 
+  const pickSite = (id: string) => {
+    setNewSite(null);
+    const s = sites.find((x) => x.id === id);
+    set({ site_id: id, ...(isOwn(s) ? { task: "halli", machine_id: null } : F.task === "halli" ? { task: "purku" } : {}) });
+  };
   const save = async () => {
     let site_id = F.site_id;
-    if (newSite !== null) {
+    if (newSite !== null && newSite.trim()) {
       // A typed site: reuse one with the same name, else add it for the office to complete.
       const name = newSite.trim().replace(/\s+/g, " ");
       const same = sites.find((s) => s.name.trim().toLowerCase() === name.toLowerCase());
@@ -110,18 +115,20 @@ export function Today() {
       <div className="strip">{strip}</div>
       <div className="card">
         <label className="f" htmlFor="f-site" style={{ marginTop: 0 }}>{t("site")}</label>
-        <select id="f-site" value={newSite !== null ? "__new" : F.site_id} onChange={(e) => {
-          if (e.target.value === "__new") { setNewSite(""); if (F.task === "halli") set({ task: "purku" }); return; }
-          setNewSite(null);
-          const s = sites.find((x) => x.id === e.target.value);
-          set({ site_id: e.target.value, ...(isOwn(s) ? { task: "halli", machine_id: null } : F.task === "halli" ? { task: "purku" } : {}) });
-        }}>
-          {sites.map((s) => <option key={s.id} value={s.id}>{s.name}{s.client_name ? " · " + s.client_name : ""}</option>)}
-          <option value="__new">+ {t("newSite")}</option>
-        </select>
-        {newSite !== null && (
-          <input type="text" className={newSite.trim() ? "filled" : ""} aria-label={t("newSite")} placeholder={t("newSiteHint")} value={newSite} autoFocus onChange={(e) => setNewSite(e.target.value)} style={{ marginTop: 8 }} />
-        )}
+        <input type="text" id="f-site" autoComplete="off" className={newSite?.trim() ? "filled" : ""} placeholder={t("newSiteHint")}
+          value={newSite ?? site?.name ?? ""}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            const v = e.target.value, hit = sites.find((x) => x.name.trim().toLowerCase() === v.trim().toLowerCase());
+            if (hit) pickSite(hit.id);
+            else { setNewSite(v); if (F.task === "halli") set({ task: "purku" }); }
+          }} />
+        {newSite?.trim() ? <p className="sub" style={{ margin: "6px 0 0" }}>+ {t("newSite")}: <b>{newSite.trim()}</b></p> : null}
+        <div className="chips" style={{ marginTop: 8 }}>
+          {sites.filter((x) => !newSite?.trim() || x.name.toLowerCase().includes(newSite.trim().toLowerCase())).map((x) => (
+            <button key={x.id} className={"chip" + (newSite === null && x.id === F.site_id ? " on" : "")} onClick={() => pickSite(x.id)}>{x.name}</button>
+          ))}
+        </div>
         <label className="f">{t("task")}</label>
         <div className="chips">
           {Object.keys(TASKS).map((k) => <button key={k} className={"chip" + (k === F.task ? " on" : "")} onClick={() => set({ task: k })}>{TASKS[k][lang]}</button>)}
