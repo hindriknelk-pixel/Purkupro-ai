@@ -12,14 +12,15 @@ import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
 import { Home, Login, People, Sign } from "./pages/Misc";
 import { Bugs } from "./pages/Bugs";
 import { Welcome } from "./pages/Welcome";
+import { Storage, useLowStock } from "./pages/Storage";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat"],
-  worker: ["home", "today", "month", "sheets", "chat", "machines"],
-  mechanic: ["home", "today", "month", "chat", "issues", "machines"],
-  boss: ["overview", "sheets", "chat", "issues", "machines"],
+  worker: ["home", "today", "month", "sheets", "chat", "machines", "storage"],
+  mechanic: ["home", "today", "month", "chat", "issues", "machines", "storage"],
+  boss: ["overview", "sheets", "chat", "issues", "machines", "storage"],
 } as const;
-const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", overview: "/" };
+const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", overview: "/" };
 
 const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
 
@@ -34,6 +35,7 @@ function Shell() {
   const mach = usesMachines(me!.role);
   const [menu, setMenu] = useState(false);
   const { rooms } = useRooms();
+  const lowStock = useLowStock();
   const loc = useLocation();
   const tabs = TABS[me!.role];
   const openIss = issues.filter((i) => i.status !== "fixed").length;
@@ -73,18 +75,20 @@ function Shell() {
           <Route path="/chat" element={<ChatList />} />
           <Route path="/chat/new" element={me!.role === "boss" ? <NewRoom /> : <Navigate to="/chat" />} />
           <Route path="/chat/:id" element={<ChatRoom />} />
+          <Route path="/storage" element={mach ? <Storage /> : <Navigate to="/" />} />
           <Route path="/bugs" element={<Bugs />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
-      <nav className="tabs" style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>
+      <nav className={"tabs" + (tabs.length > 6 ? " many" : "")} style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>
         {tabs.map((x) => (
           <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={() => (loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x])) ? "on" : "")}>
             <Icon name={x} />
             {label(x)}
             {x === "issues" && openIss > 0 && <em>{openIss}</em>}
             {x === "chat" && unread > 0 && <em>{unread}</em>}
+            {x === "storage" && lowStock > 0 && <em>{lowStock}</em>}
           </NavLink>
         ))}
       </nav>

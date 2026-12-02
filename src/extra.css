@@ -9,3 +9,19 @@ a.btn{display:block}
 .mico span{display:grid}
 .tile span svg{width:30px;height:30px}
 input.filled{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
+.tabs.many a{font-size:10.5px;padding:6px 0;letter-spacing:-.01em}
+.tabs.many a svg{width:21px;height:21px}
+.tabs a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stock{display:grid;gap:10px}
+.stock-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stock-top b{display:block;font-size:17px}
+.stock-top small{color:var(--mut);font-size:13.5px}
+.stock-qty{font:800 30px/1 Archivo,sans-serif;text-align:right;white-space:nowrap;color:var(--ok)}
+.stock-qty small{font-size:14px;font-weight:600;margin-left:4px;color:var(--mut)}
+.stock-qty.low{color:var(--red)}.stock-qty.none{color:var(--mut)}
+.stock-acts{display:flex;gap:8px;flex-wrap:wrap}
+.stock-acts .btn{margin-top:0;flex:1 1 auto}
+.stock-acts .btn:last-child[aria-label]{flex:0 0 auto}
+.stepper{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}
+.stepper button{border:1.5px solid var(--line);background:var(--field);color:var(--ink);border-radius:12px;font-size:24px;font-weight:700;cursor:pointer}
+.stepper input{text-align:center;font-size:22px;font-weight:700}

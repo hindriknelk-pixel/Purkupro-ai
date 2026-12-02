@@ -33,7 +33,7 @@ A person marked as developer (`profiles.is_dev`, set in the SQL editor) gets a "
 ## Set up (one time)
 
 1. **Supabase:** create a project at supabase.com, in an EU region (for example Frankfurt).
-2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `0003_roles.sql`, then `0005_typed_sites.sql`, then `0006_bug_reports.sql`, then `supabase/seed.sql`.
+2. **Database:** in the Supabase SQL editor, run `supabase/migrations/0001_init.sql`, then `0002_grants.sql`, then `0003_roles.sql`, then `0005_typed_sites.sql`, then `0006_bug_reports.sql`, `0007_storage.sql`, then `supabase/seed.sql`.
 3. **Logins:** go to Authentication, then Sign In / Providers. Turn **off** "Allow new users to sign up", because the office invites people. Under URL Configuration, set Site URL to the app's address.
 4. **Your office user:** in Authentication, then Users, choose "Add user" and enter your email and a password. Then run the commented `insert into profiles ...` at the bottom of `seed.sql` with your email and name.
 5. **Server functions:** with the [Supabase CLI](https://supabase.com/docs/guides/cli):
