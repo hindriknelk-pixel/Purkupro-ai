@@ -383,7 +383,7 @@ export function Overview() {
   return (
     <>
       <div className="hero">
-        <Logo big />
+        <Logo big menu />
         <div className="hi"><b>{t("hello")}, {me!.full_name.split(" ")[0]}</b><small>{dname(today(), lang, { weekday: "long", day: "numeric", month: "long" })}</small></div>
       </div>
       <div className="stripe" style={{ margin: "0 -16px" }} />

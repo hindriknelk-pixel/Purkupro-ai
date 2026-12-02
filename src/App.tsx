@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { Icon, Logo } from "./components";
 import { useApp } from "./store";
@@ -33,18 +33,27 @@ function Shell() {
     setMenu(false);
   };
   const mach = usesMachines(me!.role);
+  const loc = useLocation();
   const [menu, setMenu] = useState(false);
+  useEffect(() => {
+    const open = () => setMenu(true);
+    addEventListener("pp-menu", open);
+    return () => removeEventListener("pp-menu", open);
+  }, []);
+  useEffect(() => setMenu(false), [loc.pathname]);
   const { rooms } = useRooms();
   const lowStock = useLowStock();
-  const loc = useLocation();
   const tabs = TABS[me!.role];
   const openIss = issues.filter((i) => i.status !== "fixed").length;
   const unread = rooms.reduce((a, r) => a + r.unread, 0);
   const label = (x: string) => (x === "month" ? t("tab_month") : x === "sheets" ? t("tab_sheets") : t(x));
+  const count = (x: string) => (x === "issues" ? openIss : x === "chat" ? unread : x === "storage" ? lowStock : 0);
+  const total = tabs.reduce((a, x) => a + count(x), 0);
+  const isOn = (x: string) => loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x]));
   return (
     <div className="app">
       <header className="top">
-        <Logo />
+        <Logo menu badge={total} />
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
@@ -81,21 +90,19 @@ function Shell() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
-      <nav className={"tabs" + (tabs.length > 6 ? " many" : "")} style={{ gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))` }}>
-        {tabs.map((x) => (
-          <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={() => (loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x])) ? "on" : "")}>
-            <Icon name={x} />
-            {label(x)}
-            {x === "issues" && openIss > 0 && <em>{openIss}</em>}
-            {x === "chat" && unread > 0 && <em>{unread}</em>}
-            {x === "storage" && lowStock > 0 && <em>{lowStock}</em>}
-          </NavLink>
-        ))}
-      </nav>
       {menu && (
         <div className="sheet" onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
           <div>
-            <h2 style={{ marginTop: 0 }}>{me!.full_name}</h2>
+            <nav className="menu-grid">
+              {tabs.map((x) => (
+                <NavLink key={x} to={PATH[x]} end={PATH[x] === "/"} className={isOn(x) ? "on" : ""} onClick={() => setMenu(false)}>
+                  <Icon name={x} />
+                  <span>{label(x)}</span>
+                  {count(x) > 0 && <em>{count(x)}</em>}
+                </NavLink>
+              ))}
+            </nav>
+            <h2>{me!.full_name}</h2>
             <p className="sub">{t("role_" + me!.role)}</p>
             {me!.role === "boss" && <NavLink className="btn ghost" to="/settings" onClick={() => setMenu(false)}>{t("settings")}</NavLink>}
             {me!.is_dev && (
