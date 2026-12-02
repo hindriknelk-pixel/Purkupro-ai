@@ -8,3 +8,4 @@ a.btn{display:block}
 .mico svg,.cico svg{display:block}
 .mico span{display:grid}
 .tile span svg{width:30px;height:30px}
+input.filled{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}

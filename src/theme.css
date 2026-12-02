@@ -61,7 +61,7 @@ textarea{min-height:84px;resize:vertical}
 .three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1.5px solid var(--line);background:var(--field);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
-.chip.on{background:var(--k);color:#fff;border-color:var(--k)}
+.chip.on{background:var(--y);color:#111;border-color:var(--y)}
 .chip.on.red{background:var(--red);border-color:var(--red)}
 .hrs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:14px}
 .hbox{border-radius:12px;padding:10px 12px;background:var(--k);color:#fff}

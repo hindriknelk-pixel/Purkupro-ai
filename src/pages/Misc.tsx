@@ -5,10 +5,10 @@ import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, today, perLbl } from "../lib/util";
 import { LANGS } from "../lib/strings";
-import { usesMachines, type Role } from "../lib/types";
+import { mLabel, usesMachines, type Role } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
-import { AddMachine } from "./Machines";
+import { MachineForm } from "./Machines";
 
 // ---------- Home ----------
 export function Home() {
@@ -132,8 +132,8 @@ export function People() {
         <button className="btn dark" disabled={!site.name.trim()} onClick={addSite}>{t("addSite")}</button>
       </div>
       <h2>{t("machines")}</h2>
-      <p className="sub">{machines.map((m) => m.code).join(", ")}</p>
-      <AddMachine />
+      <p className="sub">{machines.map(mLabel).join(", ")}</p>
+      <MachineForm />
     </>
   );
 }
