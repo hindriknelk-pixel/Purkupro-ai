@@ -16,11 +16,11 @@ import { Storage, useLowStock } from "./pages/Storage";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat"],
-  worker: ["home", "today", "month", "sheets", "chat", "machines", "storage"],
-  mechanic: ["home", "today", "month", "chat", "issues", "machines", "storage"],
-  boss: ["overview", "sheets", "chat", "issues", "machines", "storage"],
+  worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage"],
+  mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage"],
+  boss: ["overview", "sheets", "chat", "issues", "machines", "cars", "storage"],
 } as const;
-const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", overview: "/" };
+const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", overview: "/" };
 
 const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
 
@@ -74,6 +74,7 @@ function Shell() {
           <Route path="/sheets/:siteId/:start" element={<SheetDetail />} />
           <Route path="/overview/:uid/:ym" element={<WorkerMonth />} />
           <Route path="/machines" element={mach ? <Machines /> : <Navigate to="/" />} />
+          <Route path="/cars" element={mach ? <Machines cars /> : <Navigate to="/" />} />
           <Route path="/machines/:id" element={mach ? <MachineDetail /> : <Navigate to="/" />} />
           <Route path="/issues" element={mach ? <Issues /> : <Navigate to="/" />} />
           <Route path="/report" element={mach ? <NewIssue /> : <Navigate to="/" />} />
