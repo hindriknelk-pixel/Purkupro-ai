@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ICON } from "./lib/icons";
 import { photoUrl } from "./lib/supabase";
 import { TASKS } from "./lib/strings";
@@ -11,22 +11,24 @@ export const Icon = ({ name, style }: { name: string; style?: React.CSSPropertie
   <span style={{ display: "inline-grid", ...style }} dangerouslySetInnerHTML={{ __html: ICON[name] ?? "" }} />
 );
 
-/** Asks the app shell to open the main menu (the logo with the "Menu" tab does this). */
-export const openMenu = () => window.dispatchEvent(new Event("pp-menu"));
+/** The app shell shares how to open the side menu and the total of red counts. */
+export const MenuCtx = createContext<{ open: () => void; count: number } | null>(null);
 
-export const Logo = ({ big, menu, badge }: { big?: boolean; menu?: boolean; badge?: number }) => {
+export const Logo = ({ big, menu }: { big?: boolean; menu?: boolean }) => {
   const { t } = useApp();
+  const m = useContext(MenuCtx);
+  const withMenu = menu && !!m;
   const inner = (
     <>
       <span className="logo-badge">
         <img src="/badge.svg" alt="" />
-        {menu && <span className="mtab">{t("menu")}{!!badge && <em>{badge}</em>}</span>}
+        {withMenu && <span className="mtab"><i />{t("menu")}<i />{m!.count > 0 && <em>{m!.count}</em>}</span>}
       </span>
       <b>PURKUPRO</b>
     </>
   );
-  const cls = "logo" + (big ? " big" : "") + (menu ? " has-menu" : "");
-  return menu ? <button type="button" className={cls} onClick={openMenu} aria-label={t("menu")}>{inner}</button> : <span className={cls}>{inner}</span>;
+  const cls = "logo" + (big ? " big" : "") + (withMenu ? " has-menu" : "");
+  return withMenu ? <button type="button" className={cls} onClick={m!.open} aria-label={t("menu")}>{inner}</button> : <span className={cls}>{inner}</span>;
 };
 
 export const Pill = ({ cls, children }: { cls: string; children: ReactNode }) => <span className={"pill " + cls}>{children}</span>;
