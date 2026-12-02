@@ -3,6 +3,7 @@ import { BASE, type Lang } from "./strings";
 // Strings that only the real app needs (login, office admin, sending, offline)
 const EXTRA: Record<Lang, Record<string, string>> = {
   en: {
+    bugTitle: "Report a problem", bugSub: "Noticed something wrong or confusing? Write it here. The developer gets it and decides how to fix it.", bugWhat: "What happened?", bugPh: "E.g. I pressed Save on the day form and nothing happened.", bugPage: "Page", bugPhoto: "Add a screenshot or photo", bugSend: "Send report", bugThanks: "Thanks! Report sent", bugAll: "All reports", bugMine: "My reports", bugOpen: "Open", bugEvery: "All", bugCopy: "Copy all", bugCopied: "Copied. Paste it to Claude", bugNone: "No reports.", bugSt_open: "Open", bugSt_fixed: "Fixed", bugSt_wontfix: "Won't fix",
     newSite: "New site", newSiteHint: "Type the site name", newSiteOffline: "A new site needs signal. Pick an existing site or try again with signal.", clientMissing: "Client missing", editSite: "Edit", ownWorkHint: "Leave the client empty for own work (no client sheet).",
     notSent: "Saved on the phone but not sent yet. See the red bar at the top.",
     retry: "Send now",
@@ -20,6 +21,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "This link is not valid. Ask PurkuPro for a new one.", myLanguage: "My language", clientPeriod: "Period",
   },
   fi: {
+    bugTitle: "Ilmoita ongelmasta", bugSub: "Huomasitko jotain vikaa tai epäselvää? Kirjoita se tähän. Kehittäjä saa sen ja päättää korjauksesta.", bugWhat: "Mitä tapahtui?", bugPh: "Esim. painoin Tallenna päivälomakkeessa eikä mitään tapahtunut.", bugPage: "Sivu", bugPhoto: "Lisää kuvakaappaus tai kuva", bugSend: "Lähetä ilmoitus", bugThanks: "Kiitos! Ilmoitus lähetetty", bugAll: "Kaikki ilmoitukset", bugMine: "Omat ilmoitukset", bugOpen: "Avoimet", bugEvery: "Kaikki", bugCopy: "Kopioi kaikki", bugCopied: "Kopioitu. Liitä se Claudelle", bugNone: "Ei ilmoituksia.", bugSt_open: "Avoin", bugSt_fixed: "Korjattu", bugSt_wontfix: "Ei korjata",
     newSite: "Uusi työmaa", newSiteHint: "Kirjoita työmaan nimi", newSiteOffline: "Uusi työmaa vaatii verkkoyhteyden. Valitse olemassa oleva työmaa tai yritä uudelleen kun verkko toimii.", clientMissing: "Tilaaja puuttuu", editSite: "Muokkaa", ownWorkHint: "Jätä tilaaja tyhjäksi omalle työlle (ei tuntilappua).",
     notSent: "Tallennettu puhelimeen, mutta ei vielä lähetetty. Katso punainen palkki ylhäällä.",
     retry: "Lähetä nyt",
@@ -37,6 +39,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "Linkki ei ole voimassa. Pyydä PurkuProlta uusi.", myLanguage: "Oma kieli", clientPeriod: "Jakso",
   },
   et: {
+    bugTitle: "Teata probleemist", bugSub: "Märkasid midagi valesti või segaselt? Kirjuta siia. Arendaja saab selle ja otsustab, kuidas parandada.", bugWhat: "Mis juhtus?", bugPh: "Nt vajutasin päeva vormis Salvesta ja midagi ei juhtunud.", bugPage: "Leht", bugPhoto: "Lisa ekraanipilt või foto", bugSend: "Saada teade", bugThanks: "Aitäh! Teade saadetud", bugAll: "Kõik teated", bugMine: "Minu teated", bugOpen: "Avatud", bugEvery: "Kõik", bugCopy: "Kopeeri kõik", bugCopied: "Kopeeritud. Kleebi see Claude'ile", bugNone: "Teateid pole.", bugSt_open: "Avatud", bugSt_fixed: "Parandatud", bugSt_wontfix: "Ei paranda",
     newSite: "Uus objekt", newSiteHint: "Kirjuta objekti nimi", newSiteOffline: "Uue objekti lisamiseks on vaja levi. Vali olemasolev objekt või proovi uuesti, kui levi on.", clientMissing: "Tellija puudub", editSite: "Muuda", ownWorkHint: "Jäta tellija tühjaks oma töö puhul (tellija lehte ei tehta).",
     notSent: "Salvestatud telefoni, aga pole veel saadetud. Vaata punast riba üleval.",
     retry: "Saada kohe",
@@ -54,6 +57,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "See link ei kehti. Küsi PurkuProlt uus.", myLanguage: "Minu keel", clientPeriod: "Periood",
   },
   ru: {
+    bugTitle: "Сообщить о проблеме", bugSub: "Заметили ошибку или что-то непонятное? Напишите здесь. Разработчик получит сообщение и решит, как исправить.", bugWhat: "Что произошло?", bugPh: "Напр. я нажал «Сохранить» в форме дня, и ничего не произошло.", bugPage: "Страница", bugPhoto: "Добавить скриншот или фото", bugSend: "Отправить", bugThanks: "Спасибо! Сообщение отправлено", bugAll: "Все сообщения", bugMine: "Мои сообщения", bugOpen: "Открытые", bugEvery: "Все", bugCopy: "Копировать все", bugCopied: "Скопировано. Вставьте Claude", bugNone: "Сообщений нет.", bugSt_open: "Открыто", bugSt_fixed: "Исправлено", bugSt_wontfix: "Не исправлять",
     newSite: "Новый объект", newSiteHint: "Введите название объекта", newSiteOffline: "Для нового объекта нужна связь. Выберите существующий объект или попробуйте снова, когда появится связь.", clientMissing: "Нет заказчика", editSite: "Изменить", ownWorkHint: "Оставьте заказчика пустым для собственной работы (без листа заказчика).",
     notSent: "Сохранено в телефоне, но ещё не отправлено. Смотрите красную полосу вверху.",
     retry: "Отправить сейчас",

@@ -4,4 +4,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 psql -v ON_ERROR_STOP=1 -q -c "drop database if exists pp_test" -c "create database pp_test"
-psql -v ON_ERROR_STOP=1 -q -d pp_test -f tests/supabase_stub.sql -f migrations/0001_init.sql -f migrations/0002_grants.sql -f migrations/0003_roles.sql -f migrations/0005_typed_sites.sql -f tests/rls_test.sql -f tests/roles_test.sql -f tests/sites_test.sql 2>&1 | grep -E "ok:|FAILED|ERROR" | sed 's/.*NOTICE: *//'
+psql -v ON_ERROR_STOP=1 -q -d pp_test -f tests/supabase_stub.sql -f migrations/0001_init.sql -f migrations/0002_grants.sql -f migrations/0003_roles.sql -f migrations/0005_typed_sites.sql -f migrations/0006_bug_reports.sql -f tests/rls_test.sql -f tests/roles_test.sql -f tests/sites_test.sql -f tests/bugs_test.sql 2>&1 | grep -E "ok:|FAILED|ERROR" | sed 's/.*NOTICE: *//'
