@@ -23,7 +23,7 @@ export const Logo = ({ big, menu }: { big?: boolean; menu?: boolean }) => {
       <span className="logo-badge">
         <img src="/badge.svg" alt="" />
       </span>
-      <b>PURKUPRO{withMenu && <span className="mtab"><i className="tr" /><i className="br" /><i className="bl" />{t("menu")}{m!.count > 0 && <em>{m!.count}</em>}</span>}</b>
+      <b>PURKUPRO{withMenu && <span className="mtab"><i className="br" /><i className="bl" />{t("menu")}{m!.count > 0 && <em>{m!.count}</em>}</span>}</b>
     </>
   );
   const cls = "logo" + (big ? " big" : "") + (withMenu ? " has-menu" : "");
