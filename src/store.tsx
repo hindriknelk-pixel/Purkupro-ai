@@ -38,6 +38,10 @@ type Ctx = Ref & {
   site: (id: string | null) => Site | undefined;
   machine: (id: string | null) => Machine | undefined;
   outbox: Entry[];
+  /** Why the last queued day could not be sent (shown in the banner). */
+  outboxErr: string;
+  /** Try sending queued days now. */
+  flush: () => void;
   saveEntry: (e: Entry) => Promise<"saved" | "queued">;
 };
 const C = createContext<Ctx>(null as unknown as Ctx);
@@ -52,6 +56,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [online, setOnline] = useState(navigator.onLine);
   const [msg, setMsg] = useState("");
   const [outbox, setOutbox] = useState<Entry[]>(() => read("outbox", []));
+  const [outboxErr, setOutboxErr] = useState("");
+  const [flushTick, setFlushTick] = useState(0);
   const t = useMemo(() => translator(lang), [lang]);
 
   useEffect(() => {
@@ -121,7 +127,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return "saved";
       } catch (err) {
         // network trouble: keep it on the phone and send later
-        if ((err as { code?: string }).code && navigator.onLine) throw err;
+        const er = err as { code?: string; message?: string };
+        console.error("save day failed", err);
+        if (er.code && navigator.onLine) throw err;
+        if (navigator.onLine) setOutboxErr(er.message || String(err));
         const next = [...read<Entry[]>("outbox", []).filter((x) => x.work_date !== e.work_date), { ...e, queued: true }];
         write("outbox", next);
         setOutbox(next);
@@ -137,18 +146,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!online || !me || !outbox.length) return;
     (async () => {
       const left: Entry[] = [];
+      let why = "";
       for (const e of outbox) {
         try {
           await upsertEntry(e);
-        } catch {
+        } catch (err) {
+          const er = err as { code?: string; message?: string };
+          why = [er.code, er.message || String(err)].filter(Boolean).join(" ");
           left.push(e);
         }
       }
       write("outbox", left);
       setOutbox(left);
+      setOutboxErr(why);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [online, me]);
+  }, [online, me, flushTick]);
 
   const setLang = (l: Lang) => {
     setLangState(l);
@@ -175,6 +188,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     site: (id) => ref.sites.find((s) => s.id === id),
     machine: (id) => ref.machines.find((m) => m.id === id),
     outbox,
+    outboxErr,
+    flush: () => setFlushTick((x) => x + 1),
     saveEntry,
   };
   return (
