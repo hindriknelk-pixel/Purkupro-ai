@@ -4,3 +4,5 @@ dist
 .env.local
 dev-dist
 supabase/.temp
+.vercel
+.env*

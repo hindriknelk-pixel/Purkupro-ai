@@ -5,7 +5,9 @@ export const mLabel = (m: { name: string; type: string | null }) => [m.name, m.t
 export const usesMachines = (r: Role) => r !== "laborer";
 export type Company = { id: string; name: string; business_id: string | null; address: string | null };
 export type Profile = { id: string; company_id: string; full_name: string; role: Role; lang: "fi" | "et" | "en" | "ru"; active: boolean; is_dev?: boolean };
-export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean };
+export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean; pending?: boolean };
+/** Own work (e.g. Halli): no client and not waiting for the office to fill one in. */
+export const isOwn = (s?: Site | null) => !!s && !s.client_name && !s.pending;
 export type Machine = { id: string; code: string; name: string; kind: "excav" | "loader" | "robot" | "tool"; type: string | null; serial: string | null; year: number | null; hours: number; service_every: number; last_service_hours: number; active: boolean };
 export type Entry = { id?: string; user_id: string; work_date: string; site_id: string; task: string; start_time: string; end_time: string; break_min: number; paid_hours: number; client_hours: number; reason: string | null; machine_id: string | null; queued?: boolean };
 export type Sheet = { id: string; user_id: string; site_id: string; period_start: string; period_end: string; status: "sent" | "signed"; sign_token: string; rows: { date: string; task: string; hours: number }[]; machines: string[] | null; total_hours: number; sent_at: string; sent_to: string | null; signed_name: string | null; signed_at: string | null; signature_png: string | null; signature_hash: string | null };
