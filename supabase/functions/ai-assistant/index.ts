@@ -7,6 +7,7 @@ const SEV: Record<string, string> = { ok: "still works", lim: "limited use", sto
 
 Deno.serve(handle(async (req) => {
   const db = admin(), me = await caller(req, db);
+  if (me.role === "laborer") return json({ error: "forbidden" }, 403);   // regular workers have no machine access
   const { machine_id, question, image_base64, image_type, lang } = await req.json();
   if (!machine_id || !question?.trim()) return json({ error: "bad_request" }, 400);
 
