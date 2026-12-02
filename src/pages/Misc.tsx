@@ -4,7 +4,8 @@ import { ClientPaper, Icon, Logo, SignaturePad } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, today, perLbl } from "../lib/util";
-import { LANGS } from "../lib/strings";
+import { LANGS, type Lang } from "../lib/strings";
+import { translator } from "../lib/i18n";
 import { mLabel, usesMachines, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
@@ -50,7 +51,7 @@ export function Login() {
   const { t, lang, setLang } = useApp();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [usePw, setUsePw] = useState(false);
+  const [usePw, setUsePw] = useState(true);
   const [msg, setMsg] = useState("");
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +98,16 @@ export function People() {
       toast(t("error") + " " + ((e as Error).message || ""));
     }
   };
+  const shareWelcome = async () => {
+    const q = new URLSearchParams({ name: inv.full_name.trim(), lang: inv.lang, ...(inv.email.includes("@") ? { email: inv.email.trim() } : {}) });
+    const url = `${location.origin}/welcome?${q}`;
+    const tt = translator(inv.lang as Lang);
+    const text = `${tt("welMsg").replace("{name}", inv.full_name.trim().split(" ")[0])}\n${url}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); toast("✓ " + t("bugCopied").split(".")[0]); }
+    } catch { /* closed the share sheet */ }
+  };
   const addSite = async () => {
     const { error } = await sb.from("sites").insert({ ...site, company_id: me!.company_id, client_name: site.client_name || null, client_email: site.client_email || null });
     toast(error ? t("error") : "✓ " + t("added"));
@@ -118,7 +129,9 @@ export function People() {
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
-        <button className="btn dark" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
+        <button className="btn dark" disabled={!inv.full_name.trim()} onClick={shareWelcome}>📲 {t("welShare")}</button>
+        <p className="note">{t("welShareNote")}</p>
+        <button className="btn ghost" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
       </div>
       <h2>{t("site")}</h2>
       <div className="list">{[...sites].sort((a, b) => Number(!!b.pending) - Number(!!a.pending)).map((s) => <SiteRow key={s.id} s={s} />)}</div>
