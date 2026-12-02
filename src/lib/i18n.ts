@@ -3,6 +3,7 @@ import { BASE, type Lang } from "./strings";
 // Strings that only the real app needs (login, office admin, sending, offline)
 const EXTRA: Record<Lang, Record<string, string>> = {
   en: {
+    notSent: "Saved on the phone but not sent yet. See the red bar at the top.",
     retry: "Send now",
     brand: "Brand", model: "Model", editMachine: "Edit machine", serviceEvery: "Service every (h)", saved2: "Saved", cancel: "Cancel", k_excav: "Excavator", k_loader: "Loader", k_robot: "Demolition robot", k_tool: "Tool",
     taskOwn: "Or write the task yourself",
@@ -18,6 +19,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "This link is not valid. Ask PurkuPro for a new one.", myLanguage: "My language", clientPeriod: "Period",
   },
   fi: {
+    notSent: "Tallennettu puhelimeen, mutta ei vielä lähetetty. Katso punainen palkki ylhäällä.",
     retry: "Lähetä nyt",
     brand: "Merkki", model: "Malli", editMachine: "Muokkaa konetta", serviceEvery: "Huoltoväli (h)", saved2: "Tallennettu", cancel: "Peruuta", k_excav: "Kaivinkone", k_loader: "Kuormaaja", k_robot: "Purkurobotti", k_tool: "Työkalu",
     taskOwn: "Tai kirjoita työtehtävä itse",
@@ -33,6 +35,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "Linkki ei ole voimassa. Pyydä PurkuProlta uusi.", myLanguage: "Oma kieli", clientPeriod: "Jakso",
   },
   et: {
+    notSent: "Salvestatud telefoni, aga pole veel saadetud. Vaata punast riba üleval.",
     retry: "Saada kohe",
     brand: "Mark", model: "Mudel", editMachine: "Muuda masinat", serviceEvery: "Hooldusintervall (h)", saved2: "Salvestatud", cancel: "Tühista", k_excav: "Ekskavaator", k_loader: "Laadur", k_robot: "Lammutusrobot", k_tool: "Tööriist",
     taskOwn: "Või kirjuta töö ise",
@@ -48,6 +51,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     signLinkInvalid: "See link ei kehti. Küsi PurkuProlt uus.", myLanguage: "Minu keel", clientPeriod: "Periood",
   },
   ru: {
+    notSent: "Сохранено в телефоне, но ещё не отправлено. Смотрите красную полосу вверху.",
     retry: "Отправить сейчас",
     brand: "Марка", model: "Модель", editMachine: "Изменить технику", serviceEvery: "Обслуживание каждые (ч)", saved2: "Сохранено", cancel: "Отмена", k_excav: "Экскаватор", k_loader: "Погрузчик", k_robot: "Робот для сноса", k_tool: "Инструмент",
     taskOwn: "Или напишите работу сами",

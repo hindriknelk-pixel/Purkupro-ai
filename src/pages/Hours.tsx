@@ -31,7 +31,11 @@ export function useEntries(userId: string | null | undefined, ym: string) {
   return { entries: merged, refresh: () => setTick((x) => x + 1) };
 }
 
-const defaultMonth = () => (new Date().getDate() <= 7 ? ymAdd(ymOf(today()), -1) : ymOf(today()));
+// Open on the current month, so a day saved today shows up straight away.
+// Last month is one tap back with the month arrows.
+const defaultMonth = () => ymOf(today());
+// The office does payroll in the first week, so its overview opens on last month then.
+const payrollMonth = () => (new Date().getDate() <= 7 ? ymAdd(ymOf(today()), -1) : ymOf(today()));
 
 // ---------- Today ----------
 export function Today() {
@@ -75,7 +79,7 @@ export function Today() {
     };
     try {
       const r = await saveEntry(e);
-      toast("✓ " + (r === "queued" ? t("offline") : t("saved")));
+      toast(r === "saved" ? "✓ " + t("saved") : navigator.onLine ? t("notSent") : "✓ " + t("offline"));
       refresh();
     } catch {
       toast(t("error"));
@@ -313,7 +317,7 @@ export function SheetDetail() {
 // ---------- Office overview ----------
 export function Overview() {
   const { t, lang, people, sites, issues, site, person } = useApp();
-  const [ym, setYm] = useState(defaultMonth);
+  const [ym, setYm] = useState(payrollMonth);
   const { entries } = useEntries(null, ym);
   const { sheets } = useSheets(null);
   const [subs, setSubs] = useState<string[]>([]);
