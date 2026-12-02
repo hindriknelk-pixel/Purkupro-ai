@@ -30,7 +30,7 @@ input.filled{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
 button.logo{background:none;border:0;padding:0;color:inherit;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
 .logo-badge{position:relative;display:inline-grid;justify-items:center;flex:none;z-index:1}
 .logo.has-menu .logo-badge img{position:relative;z-index:1}
-.mtab{position:absolute;top:100%;left:-26px;z-index:0;display:flex;align-items:center;gap:8px;background:var(--y);color:#111;font:900 14px/1 Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-shadow:none;padding:10px 32px 10px 56px;white-space:nowrap;
+.mtab{position:absolute;top:100%;left:-26px;z-index:0;display:flex;align-items:center;gap:8px;background:var(--y);color:#111;font:900 14px/1 Archivo,sans-serif;letter-spacing:.14em;text-transform:uppercase;text-shadow:none;padding:10px 44px;justify-content:center;white-space:nowrap;
   clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px))}
 .mtab i{position:absolute;width:7px;height:7px;background:#111;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .mtab i.br{bottom:6px;right:9px}.mtab i.bl{bottom:6px;left:9px}
