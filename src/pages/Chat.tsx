@@ -86,10 +86,14 @@ export function NewRoom() {
   const [name, setName] = useState(sites[0]?.name ?? "");
   const [members, setMembers] = useState<string[]>(people.map((p) => p.id));
   const create = async () => {
-    const { data: r, error } = await sb.from("chat_rooms").insert({ company_id: me!.company_id, kind: "site", site_id: siteId || null, name: name.trim(), created_by: me!.id }).select().single();
-    if (error || !r) return toast(t("error"));
-    await sb.from("chat_members").insert([...new Set([...members, me!.id])].map((user_id) => ({ room_id: r.id, user_id })));
-    nav(`/chat/${r.id}`, { replace: true });
+    // The id is made here and the row is not read back in the same request, so a
+    // database without the 0004 fix can still create the room.
+    const id = crypto.randomUUID();
+    const { error } = await sb.from("chat_rooms").insert({ id, company_id: me!.company_id, kind: "site", site_id: siteId || null, name: name.trim(), created_by: me!.id });
+    if (error) { console.error("create room", error); return toast(t("error") + " " + error.message); }
+    const m = await sb.from("chat_members").insert([...new Set([...members, me!.id])].map((user_id) => ({ room_id: id, user_id })));
+    if (m.error) { console.error("room members", m.error); toast(t("error") + " " + m.error.message); }
+    nav(`/chat/${id}`, { replace: true });
   };
   return (
     <>
@@ -160,8 +164,8 @@ export function ChatRoom() {
       setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data]));
       setText("");
       setImg(null);
-    } catch {
-      toast(t("error"));
+    } catch (e) {
+      toast(t("error") + " " + ((e as Error).message || ""));
     }
   };
   const translate = async (m: ChatMsg) => {
