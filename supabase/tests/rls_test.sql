@@ -84,8 +84,9 @@ reset role;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.check((select count(*) from day_entries) = 2, 'office sees everyone''s hours');
 select pg_temp.check((select count(*) from chat_rooms) = 2, 'office sees all chats');
-insert into chat_rooms (company_id,kind,name) values ('10000000-0000-0000-0000-00000000000a','site','New');
-select pg_temp.check((select count(*) from chat_rooms) = 3, 'office starts a site chat');
+-- the app inserts and reads back in one statement, so use returning
+insert into chat_rooms (company_id,kind,name) values ('10000000-0000-0000-0000-00000000000a','site','New') returning id;
+select pg_temp.check((select count(*) from chat_rooms) = 3, 'office sees the new site chat');
 reset role;
 
 -- company B worker sees nothing of A
