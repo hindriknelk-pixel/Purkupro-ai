@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { sb } from "./lib/supabase";
+import { liveChannel, sb } from "./lib/supabase";
 import { translator, type TFn } from "./lib/i18n";
 import type { Lang } from "./lib/strings";
 import type { Company, Entry, Issue, Machine, Profile, Site } from "./lib/types";
@@ -96,7 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // repairs update live for everyone
   useEffect(() => {
     if (!session) return;
-    const ch = sb.channel("issues").on("postgres_changes", { event: "*", schema: "public", table: "issues" }, () => reload()).subscribe();
+    const ch = liveChannel("issues").on("postgres_changes", { event: "*", schema: "public", table: "issues" }, () => reload()).subscribe();
     return () => {
       sb.removeChannel(ch);
     };

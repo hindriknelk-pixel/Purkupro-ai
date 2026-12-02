@@ -53,10 +53,10 @@ export function Login() {
     setMsg("");
     if (usePw) {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw });
-      if (error) setMsg(t("loginFailed"));
+      if (error) setMsg(`${t("loginFailed")} (${error.message})`);
     } else {
       const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin } });
-      setMsg(error ? t("loginFailed") : t("linkSent"));
+      setMsg(error ? `${t("loginFailed")} (${error.message})` : t("linkSent"));
     }
   };
   return (

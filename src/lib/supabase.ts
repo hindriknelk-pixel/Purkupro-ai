@@ -35,3 +35,9 @@ export async function uploadPhoto(companyId: string, blob: Blob) {
   if (error) throw error;
   return path;
 }
+
+/** A realtime channel with a unique name. supabase-js hands back the existing
+ *  channel when a name is reused, and adding listeners to an already
+ *  subscribed channel throws, which crashed the app when two screens listened
+ *  to the same table. */
+export const liveChannel = (name: string) => sb.channel(`${name}-${crypto.randomUUID()}`);
