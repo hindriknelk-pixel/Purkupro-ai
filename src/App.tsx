@@ -11,6 +11,7 @@ import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
 import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
 import { Home, Login, People, Sign } from "./pages/Misc";
 import { Bugs } from "./pages/Bugs";
+import { Welcome } from "./pages/Welcome";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat"],
@@ -124,6 +125,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/sign/:token" element={<Sign />} />
+        <Route path="/welcome" element={<div className="app"><Welcome /></div>} />
         <Route path="*" element={<Gate />} />
       </Routes>
     </BrowserRouter>
