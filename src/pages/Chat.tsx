@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PushCard } from "./Push";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Back, Icon, Photo } from "../components";
 import { cache, useApp } from "../store";
@@ -71,6 +72,7 @@ export function ChatList() {
     <>
       <h1>{t("chat")}</h1>
       <p className="sub">{t("chatSub")}</p>
+      <PushCard compact />
       {company && <div className="list"><RoomRowLink r={company} /></div>}
       <h2>{t("siteChats")}</h2>
       <div className="list">{rooms.filter((r) => r.kind === "site").map((r) => <RoomRowLink key={r.id} r={r} />)}</div>

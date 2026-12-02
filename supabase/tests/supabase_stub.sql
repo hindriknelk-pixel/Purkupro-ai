@@ -12,3 +12,9 @@ create table storage.objects (id uuid primary key default gen_random_uuid(), buc
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name, '/') $$;
 create publication supabase_realtime;
+
+-- pg_net stand-in: records the calls instead of sending them.
+create schema if not exists net;
+create table if not exists net.calls (url text, headers jsonb, body jsonb);
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000)
+returns bigint language sql as $$ insert into net.calls values (url, headers, body); select 1::bigint $$;

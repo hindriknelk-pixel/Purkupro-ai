@@ -13,6 +13,7 @@ import { Home, Login, People, Sign } from "./pages/Misc";
 import { Bugs } from "./pages/Bugs";
 import { Welcome } from "./pages/Welcome";
 import { Storage, useLowStock } from "./pages/Storage";
+import { PushCard, PushSetup } from "./pages/Push";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat"],
@@ -83,6 +84,7 @@ function Shell() {
           <Route path="/chat/:id" element={<ChatRoom />} />
           <Route path="/storage" element={mach ? <Storage /> : <Navigate to="/" />} />
           <Route path="/bugs" element={<Bugs />} />
+          <Route path="/push-setup" element={me!.is_dev ? <PushSetup /> : <Navigate to="/" />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
@@ -116,8 +118,10 @@ function Shell() {
                   {ROLES.map((r) => <button key={r} className={"chip" + (r === me!.role ? " on" : "")} onClick={() => viewAs(r)}>{t("role_" + r)}</button>)}
                 </div>
                 <p className="note">{t("devNote")}</p>
+                <NavLink className="btn sm ghost" to="/push-setup" onClick={() => setProfile(false)}>🔔 {t("pushSetupH")}</NavLink>
               </div>
             )}
+            <PushCard />
             <NavLink className="btn ghost" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} onClick={() => setProfile(false)}>🐞 {t("bugTitle")}</NavLink>
             <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setProfile(false))}>{t("signOut")}</button>
           </div>
