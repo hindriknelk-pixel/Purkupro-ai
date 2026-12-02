@@ -2,19 +2,26 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Back } from "../components";
 import { useApp } from "../store";
-import { disablePush, enablePush, makePushKeys, pushState, type PushState } from "../lib/push";
+import { PushError, disablePush, enablePush, makePushKeys, pushState, type PushState } from "../lib/push";
 
 /** "Turn on chat notifications" card. compact = only shown while it is off. */
 export function PushCard({ compact }: { compact?: boolean }) {
   const { t, toast } = useApp();
   const [st, setSt] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { pushState().then(setSt); }, []);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { pushState().then(setSt).catch(() => setSt("off")); }, []);
   if (!st || st === "unsupported" || (compact && st === "on")) return null;
   const on = async () => {
-    setBusy(true);
+    setBusy(true); setMsg("");
     try { await enablePush(); setSt("on"); toast("✓ " + t("pushOnOk")); }
-    catch (e) { const m = (e as Error).message; toast(m === "denied" ? t("pushDenied") : m === "notSetUp" ? t("pushNotSetUp") : t("error") + " " + m); setSt(await pushState()); }
+    catch (e) {
+      const s = e instanceof PushError ? e.step : "";
+      const m = s === "denied" ? t("pushDenied") : s === "notSetUp" ? t("pushNotSetUp")
+        : t("pushFail") + " (" + (s || "?") + ": " + (e as Error).message + ")";
+      setMsg(m); toast(m);
+      setSt(await pushState().catch(() => "off" as PushState));
+    }
     setBusy(false);
   };
   const off = async () => { setBusy(true); await disablePush().catch(() => {}); setSt("off"); setBusy(false); };
@@ -22,7 +29,8 @@ export function PushCard({ compact }: { compact?: boolean }) {
     <div className="card" style={{ marginBottom: 12, borderColor: st === "on" ? "var(--line)" : "var(--y)", borderWidth: 2 }}>
       <b>🔔 {t("pushTitle")}</b>
       <p className="note" style={{ marginTop: 4 }}>{st === "needsHome" ? t("pushHome") : st === "denied" ? t("pushBlocked") : st === "on" ? t("pushIsOn") : t("pushSub")}</p>
-      {st === "off" && <button className="btn sm" disabled={busy} onClick={on}>{t("pushOn")}</button>}
+      {st === "off" && <button className="btn sm" disabled={busy} onClick={on}>{busy ? t("pushWorking") : t("pushOn")}</button>}
+      {msg && <p className="note" style={{ marginTop: 8, color: "var(--red, #e5484d)" }}>{msg}</p>}
       {st === "on" && <button className="btn sm ghost" disabled={busy} onClick={off}>{t("pushOff")}</button>}
     </div>
   );
