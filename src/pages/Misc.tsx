@@ -5,7 +5,7 @@ import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, today, perLbl } from "../lib/util";
 import { LANGS } from "../lib/strings";
-import { mLabel, usesMachines, type Role } from "../lib/types";
+import { mLabel, usesMachines, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
@@ -121,7 +121,7 @@ export function People() {
         <button className="btn dark" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
       </div>
       <h2>{t("site")}</h2>
-      <div className="list">{sites.map((s) => <div key={s.id} className="card"><b>{s.name}</b><br /><small style={{ color: "var(--mut)" }}>{s.client_name || "PurkuPro"} {s.client_email ? "· " + s.client_email : ""} · {t(s.sign_period === "half" ? "per_half" : "per_month")}</small></div>)}</div>
+      <div className="list">{[...sites].sort((a, b) => Number(!!b.pending) - Number(!!a.pending)).map((s) => <SiteRow key={s.id} s={s} />)}</div>
       <div className="card" style={{ marginTop: 10 }}>
         <b>{t("addSite")}</b>
         {inp(site.name, (v) => setSite({ ...site, name: v }), "s-n", t("siteName"))}
@@ -190,6 +190,42 @@ export function Sign() {
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+/** One site in settings: shows its client, or "client missing" for a site a worker typed in. Office can edit it. */
+function SiteRow({ s }: { s: Site }) {
+  const { t, toast, reload } = useApp();
+  const [f, setF] = useState<null | { name: string; client_name: string; client_email: string; sign_period: string }>(null);
+  const save = async () => {
+    if (!f) return;
+    const { error } = await sb.from("sites").update({ name: f.name.trim(), client_name: f.client_name.trim() || null, client_email: f.client_email.trim() || null, sign_period: f.sign_period, pending: false }).eq("id", s.id);
+    toast(error ? t("error") + " " + error.message : "✓ " + t("saved2"));
+    if (!error) { setF(null); reload(); }
+  };
+  const field = (k: "name" | "client_name" | "client_email", label: string) => (
+    <><label className="f" htmlFor={`se-${k}-${s.id}`}>{label}</label><input type="text" id={`se-${k}-${s.id}`} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} /></>
+  );
+  if (f) return (
+    <div className="card">
+      {field("name", t("siteName"))}
+      {field("client_name", t("clientName"))}
+      {field("client_email", t("clientEmail"))}
+      <label className="f" htmlFor={`se-p-${s.id}`}>{t("signPeriod")}</label>
+      <select id={`se-p-${s.id}`} value={f.sign_period} onChange={(e) => setF({ ...f, sign_period: e.target.value })}><option value="half">{t("per_half")}</option><option value="month">{t("per_month")}</option></select>
+      <p className="sub" style={{ marginTop: 6 }}>{t("ownWorkHint")}</p>
+      <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t("saveBtn")}</button>
+      <button className="btn ghost" onClick={() => setF(null)}>{t("cancel")}</button>
+    </div>
+  );
+  return (
+    <div className="card row">
+      <div className="grow">
+        <b>{s.name}</b>
+        <small>{s.pending ? <span style={{ color: "var(--red)", fontWeight: 700 }}>{t("clientMissing")}</span> : s.client_name || "PurkuPro"} {s.client_email ? "· " + s.client_email : ""} · {t(s.sign_period === "half" ? "per_half" : "per_month")}</small>
+      </div>
+      <button className="btn ghost" style={{ width: "auto", marginTop: 0 }} onClick={() => setF({ name: s.name, client_name: s.client_name ?? "", client_email: s.client_email ?? "", sign_period: s.sign_period })}>✎ {t("editSite")}</button>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
-import { mLabel, usesMachines, type Entry, type Sheet } from "../lib/types";
+import { isOwn, mLabel, usesMachines, type Entry, type Sheet } from "../lib/types";
 
 /** A person's day entries for one month, with offline cache and queued days merged in. */
 export function useEntries(userId: string | null | undefined, ym: string) {
@@ -39,14 +39,15 @@ const payrollMonth = () => (new Date().getDate() <= 7 ? ymAdd(ymOf(today()), -1)
 
 // ---------- Today ----------
 export function Today() {
-  const { t, lang, me, sites, machines, saveEntry, toast } = useApp();
+  const { t, lang, me, sites, machines, saveEntry, toast, reload } = useApp();
+  const [newSite, setNewSite] = useState<string | null>(null);
   const [sel, setSel] = useState(today());
   const { entries: cur, refresh } = useEntries(me!.id, ymOf(sel));
   const { entries: prev } = useEntries(me!.id, ymAdd(ymOf(sel), -1));
   const all = [...prev, ...cur];
   const ex = all.find((e) => e.work_date === sel);
   const last = all.filter((e) => e.work_date < sel).pop();
-  const halli = sites.find((s) => !s.client_name);
+  const halli = sites.find((s) => isOwn(s));
   const base: Entry = ex ?? {
     user_id: me!.id, work_date: sel, site_id: last?.site_id ?? halli?.id ?? sites[0]?.id ?? "", task: last?.task ?? "purku",
     start_time: last?.start_time ?? "07:00", end_time: last?.end_time ?? "15:30", break_min: last?.break_min ?? 30,
@@ -55,7 +56,7 @@ export function Today() {
   const [F, setF] = useState<Entry & { same: boolean }>({ ...base, same: !base.reason });
   useEffect(() => setF({ ...base, work_date: sel, same: !base.reason }), [sel, ex?.work_date, ex?.start_time]); // eslint-disable-line
   const site = sites.find((s) => s.id === F.site_id);
-  const own = !site?.client_name;
+  const own = newSite === null && isOwn(site);
   const paid = hoursOf(F.start_time.slice(0, 5), F.end_time.slice(0, 5), F.break_min);
   const client = own ? 0 : F.same ? paid : Math.min(Number(F.client_hours), paid);
   const set = (p: Partial<typeof F>) => setF((f) => ({ ...f, ...p }));
@@ -72,8 +73,24 @@ export function Today() {
   });
 
   const save = async () => {
+    let site_id = F.site_id;
+    if (newSite !== null) {
+      // A typed site: reuse one with the same name, else add it for the office to complete.
+      const name = newSite.trim().replace(/\s+/g, " ");
+      const same = sites.find((s) => s.name.trim().toLowerCase() === name.toLowerCase());
+      if (same) site_id = same.id;
+      else {
+        if (!navigator.onLine) return toast(t("newSiteOffline"));
+        const { data, error } = await sb.from("sites").insert({ company_id: me!.company_id, name, pending: true }).select("id").single();
+        if (error || !data) { console.error("add site", error); return toast(t("error") + (error ? " " + error.message : "")); }
+        site_id = data.id;
+      }
+      setNewSite(null);
+      set({ site_id });
+      reload();
+    }
     const e: Entry = {
-      user_id: me!.id, work_date: sel, site_id: F.site_id, task: F.task.trim(), start_time: F.start_time.slice(0, 5), end_time: F.end_time.slice(0, 5), break_min: F.break_min,
+      user_id: me!.id, work_date: sel, site_id, task: F.task.trim(), start_time: F.start_time.slice(0, 5), end_time: F.end_time.slice(0, 5), break_min: F.break_min,
       paid_hours: paid, client_hours: client, machine_id: F.machine_id || null,
       reason: own ? "r_own" : client < paid ? F.reason || "r_travel" : null,
     };
@@ -93,9 +110,18 @@ export function Today() {
       <div className="strip">{strip}</div>
       <div className="card">
         <label className="f" htmlFor="f-site" style={{ marginTop: 0 }}>{t("site")}</label>
-        <select id="f-site" value={F.site_id} onChange={(e) => { const s = sites.find((x) => x.id === e.target.value); set({ site_id: e.target.value, ...(s && !s.client_name ? { task: "halli", machine_id: null } : F.task === "halli" ? { task: "purku" } : {}) }); }}>
+        <select id="f-site" value={newSite !== null ? "__new" : F.site_id} onChange={(e) => {
+          if (e.target.value === "__new") { setNewSite(""); if (F.task === "halli") set({ task: "purku" }); return; }
+          setNewSite(null);
+          const s = sites.find((x) => x.id === e.target.value);
+          set({ site_id: e.target.value, ...(isOwn(s) ? { task: "halli", machine_id: null } : F.task === "halli" ? { task: "purku" } : {}) });
+        }}>
           {sites.map((s) => <option key={s.id} value={s.id}>{s.name}{s.client_name ? " · " + s.client_name : ""}</option>)}
+          <option value="__new">+ {t("newSite")}</option>
         </select>
+        {newSite !== null && (
+          <input type="text" className={newSite.trim() ? "filled" : ""} aria-label={t("newSite")} placeholder={t("newSiteHint")} value={newSite} autoFocus onChange={(e) => setNewSite(e.target.value)} style={{ marginTop: 8 }} />
+        )}
         <label className="f">{t("task")}</label>
         <div className="chips">
           {Object.keys(TASKS).map((k) => <button key={k} className={"chip" + (k === F.task ? " on" : "")} onClick={() => set({ task: k })}>{TASKS[k][lang]}</button>)}
@@ -136,7 +162,7 @@ export function Today() {
             <div className="chips">{["r_travel", "r_repair", "r_own"].map((r) => <button key={r} className={"chip" + (F.reason === r ? " on" : "")} onClick={() => set({ reason: r })}>{t(r)}</button>)}</div>
           </>
         )}
-        <button className="btn" onClick={save} disabled={!F.site_id || !F.task.trim()}>{ex ? t("update") : t("save")}</button>
+        <button className="btn" onClick={save} disabled={(newSite !== null ? !newSite.trim() : !F.site_id) || !F.task.trim()}>{ex ? t("update") : t("save")}</button>
         <p className="note">✓ {t("offline")}</p>
       </div>
     </>
@@ -380,7 +406,7 @@ export function Overview() {
       <div className="card scroll">
         <table>
           <thead><tr><th>{t("site")}</th><th className="num">{t("legP")}</th><th className="num">{t("legB")}</th></tr></thead>
-          <tbody>{bySite.map((x) => <tr key={x.s.id}><td className="w">{x.s.name}<br /><small style={{ color: "var(--mut)" }}>{x.s.client_name || "PurkuPro"}</small></td><td className="num">{fmt(x.p, lang)}</td><td className="num">{fmt(x.c, lang)}</td></tr>)}</tbody>
+          <tbody>{bySite.map((x) => <tr key={x.s.id}><td className="w">{x.s.name}<br /><small style={{ color: "var(--mut)" }}>{x.s.client_name || (x.s.pending ? t("clientMissing") : "PurkuPro")}</small></td><td className="num">{fmt(x.p, lang)}</td><td className="num">{fmt(x.c, lang)}</td></tr>)}</tbody>
         </table>
       </div>
       <button className="btn dark" onClick={exportCsv} disabled={!entries.length}>{t("export")}</button>
