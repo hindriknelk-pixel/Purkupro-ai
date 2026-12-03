@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["apple-touch-icon.png", "badge.svg", "badge.png", "hero.jpg", "favicon.png"],
+      includeAssets: ["apple-touch-icon.png", "badge.svg", "hero.jpg", "favicon.png"],
       manifest: {
         name: "PurkuPro AI",
         short_name: "PurkuPro",

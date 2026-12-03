@@ -47,7 +47,7 @@ export function useRooms() {
 }
 
 const RoomIcon = ({ r }: { r: Room }) =>
-  r.kind === "company" ? <span className="cico"><img src="/badge.png" alt="" /></span> : <span className="cico"><Icon name="pin" /></span>;
+  r.kind === "company" ? <span className="cico"><img src="/badge.svg" alt="" /></span> : <span className="cico"><Icon name="pin" /></span>;
 
 export function RoomRowLink({ r }: { r: RoomRow }) {
   const { t, person } = useApp();
