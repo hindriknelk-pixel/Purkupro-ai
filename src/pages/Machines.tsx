@@ -11,17 +11,19 @@ import { IssueLink } from "./Hours";
 export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?: () => void; car?: boolean }) {
   const { t, me, toast, reload } = useApp();
   const car = m ? isCar(m) : !!carProp;
-  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: String(m?.hours ?? 0), service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "" };
+  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "" };
   const [open, setOpen] = useState(!!m);
   const [f, setF] = useState(init);
   const save = async () => {
     const h = +f.hours || 0;
+    // Database columns are whole numbers up to about 2 billion; no machine or car gets near 5 million.
+    if (h < 0 || h > 5_000_000 || +f.service_every < 0 || +f.service_every > 5_000_000) return toast(t("tooBig"));
     const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null } : {}) };
     const { error } = m
       ? await sb.from("machines").update(row).eq("id", m.id)
       // code is an internal id now; people see brand + model
       : await sb.from("machines").insert({ ...row, company_id: me!.company_id, last_service_hours: h, code: (car ? "C-" : "M-") + crypto.randomUUID().slice(0, 8).toUpperCase() });
-    toast(error ? t("error") : "✓ " + t(m ? "saved2" : "added"));
+    toast(error ? t("error") + " (" + (/machines_kind_check|inspection_due/.test(error.message) ? t("carsNotSetUp") : error.message) + ")" : "✓ " + t(m ? "saved2" : "added"));
     if (!error) { if (!m) { setF(init); setOpen(false); } reload(); onDone?.(); }
   };
   const inp = (k: "name" | "type" | "serial" | "hours" | "service_every", label: string, ph = "", num = false) => (
