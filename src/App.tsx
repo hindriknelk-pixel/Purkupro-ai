@@ -15,14 +15,15 @@ import { Bugs } from "./pages/Bugs";
 import { Welcome } from "./pages/Welcome";
 import { Storage, useLowStock } from "./pages/Storage";
 import { PushCard, PushSetup } from "./pages/Push";
+import { usePendingVacations, VacationPage } from "./pages/Vacation";
 
 const TABS = {
-  laborer: ["home", "today", "month", "sheets", "chat"],
-  worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage"],
-  mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage"],
-  boss: ["overview", "sheets", "chat", "issues", "machines", "cars", "storage"],
+  laborer: ["home", "today", "month", "sheets", "chat", "vacation"],
+  worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage", "vacation"],
+  mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage", "vacation"],
+  boss: ["overview", "sheets", "chat", "vacation", "issues", "machines", "cars", "storage"],
 } as const;
-const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", overview: "/" };
+const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", vacation: "/vacation", overview: "/" };
 
 const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
 
@@ -41,10 +42,11 @@ function Shell() {
   useEffect(() => { setMenu(false); setProfile(false); }, [loc.pathname]);
   const { rooms } = useRooms();
   const lowStock = useLowStock();
+  const vacWaiting = usePendingVacations();
   const tabs = TABS[me!.role];
   const openIss = issues.filter((i) => i.status !== "fixed").length;
   const unread = rooms.reduce((a, r) => a + r.unread, 0);
-  const count = (x: string) => (x === "issues" ? openIss : x === "chat" ? unread : x === "storage" ? lowStock : 0);
+  const count = (x: string) => (x === "issues" ? openIss : x === "chat" ? unread : x === "storage" ? lowStock : x === "vacation" ? vacWaiting : 0);
   const total = tabs.reduce((a, x) => a + count(x), 0);
   const isOn = (x: string) => loc.pathname === PATH[x] || (PATH[x] !== "/" && loc.pathname.startsWith(PATH[x]));
   return (
@@ -84,6 +86,7 @@ function Shell() {
           <Route path="/chat/new" element={me!.role === "boss" ? <NewRoom /> : <Navigate to="/chat" />} />
           <Route path="/chat/:id" element={<ChatRoom />} />
           <Route path="/storage" element={mach ? <Storage /> : <Navigate to="/" />} />
+          <Route path="/vacation" element={<VacationPage />} />
           <Route path="/bugs" element={<Bugs />} />
           <Route path="/push-setup" element={me!.is_dev ? <PushSetup /> : <Navigate to="/" />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />

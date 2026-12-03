@@ -1,4 +1,5 @@
 import { BASE, type Lang } from "./strings";
+import { VACATION } from "./i18n-vacation";
 
 // Strings that only the real app needs (login, office admin, sending, offline)
 const EXTRA: Record<Lang, Record<string, string>> = {
@@ -97,6 +98,6 @@ const EXTRA: Record<Lang, Record<string, string>> = {
 };
 
 export function translator(lang: Lang) {
-  return (k: string): string => EXTRA[lang][k] ?? BASE[lang][k] ?? EXTRA.en[k] ?? BASE.en[k] ?? k;
+  return (k: string): string => VACATION[lang][k] ?? EXTRA[lang][k] ?? BASE[lang][k] ?? VACATION.en[k] ?? EXTRA.en[k] ?? BASE.en[k] ?? k;
 }
 export type TFn = ReturnType<typeof translator>;
