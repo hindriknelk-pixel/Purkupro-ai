@@ -79,3 +79,10 @@ Each "Report a problem" from the app opens a GitHub issue labelled `app-report` 
 1. Run `supabase/migrations/0011_bug_alerts.sql` (after 0009). The setup page has it as "Problem reports to Claude".
 2. On GitHub, make a fine-grained token: Settings > Developer settings > Fine-grained tokens > Generate. Repository access: only `purkupro-ai`. Permissions: Issues, Read and write.
 3. In Vercel, add it as the environment variable `GITHUB_TOKEN`, then redeploy.
+
+### Office adds people in the app (one-time)
+
+Settings > Add person makes the login (with a starting password) and the profile in one step, through `/api/add-person`. Only office (boss) users can use it.
+
+1. In Supabase: Project Settings > API Keys > copy the **secret** key (or the legacy `service_role` key).
+2. In Vercel: add it as the environment variable `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. It stays on the server; never put it in the app or share it.

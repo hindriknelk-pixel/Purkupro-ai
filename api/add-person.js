@@ -1,0 +1,54 @@
+// Office adds a person from the app: makes the login (with a starting password)
+// and the profile in one step. Only an active office (boss) user may call it.
+// Settings (Vercel > Project > Settings > Environment Variables):
+//   SUPABASE_SERVICE_ROLE_KEY  the Supabase secret key (server only, never in the app)
+//   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  already set for the app
+import { randomInt } from "node:crypto";
+
+const ROLES = ["laborer", "worker", "mechanic", "boss"];
+const LANGS = ["fi", "et", "en", "ru"];
+// No look-alike letters (0/O, 1/l/I), so it's easy to type from a message.
+const ABC = "abcdefghjkmnpqrstuvwxyz23456789";
+const makePassword = () => "Pp-" + Array.from({ length: 10 }, () => ABC[randomInt(ABC.length)]).join("");
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).end();
+  const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
+  const anon = process.env.VITE_SUPABASE_ANON_KEY, svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !anon || !svc) return res.status(503).json({ error: "notSetUp" });
+  const token = (req.headers.authorization || "").replace(/^Bearer /i, "");
+  if (!token) return res.status(401).json({ error: "signIn" });
+  const admin = { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" };
+
+  // Who is asking, and are they office?
+  const me = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } });
+  if (!me.ok) return res.status(401).json({ error: "signIn" });
+  const { id: callerId } = await me.json();
+  const pr = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=company_id,role,active`, { headers: admin });
+  const caller = pr.ok ? (await pr.json())[0] : null;
+  if (!caller || !caller.active || caller.role !== "boss") return res.status(403).json({ error: "officeOnly" });
+
+  const m = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+  const full_name = String(m.full_name || "").trim().slice(0, 80);
+  const email = String(m.email || "").trim().toLowerCase();
+  const role = ROLES.includes(m.role) ? m.role : null, lang = LANGS.includes(m.lang) ? m.lang : null;
+  if (!full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !role || !lang) return res.status(400).json({ error: "bad" });
+
+  const password = makePassword();
+  const cu = await fetch(`${url}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) });
+  if (!cu.ok) {
+    const t = await cu.text();
+    return res.status(409).json({ error: /already|exists|registered/i.test(t) ? "exists" : "login", detail: t.slice(0, 200) });
+  }
+  const user = await cu.json();
+  const uid = user.id || user.user?.id;
+  const ins = await fetch(`${url}/rest/v1/profiles`, {
+    method: "POST", headers: { ...admin, Prefer: "return=minimal" },
+    body: JSON.stringify({ id: uid, company_id: caller.company_id, full_name, role, lang }),
+  });
+  if (!ins.ok) {
+    await fetch(`${url}/auth/v1/admin/users/${uid}`, { method: "DELETE", headers: admin }); // undo the login
+    return res.status(500).json({ error: "profile", detail: (await ins.text()).slice(0, 200) });
+  }
+  return res.status(200).json({ id: uid, email, password });
+}

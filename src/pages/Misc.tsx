@@ -88,25 +88,42 @@ export function People() {
   const [inv, setInv] = useState({ email: "", full_name: "", role: "worker" as Role, lang: "fi" });
   const [site, setSite] = useState({ name: "", client_name: "", client_email: "", sign_period: "month" });
   const { me } = useApp();
+  const [added, setAdded] = useState<{ name: string; email: string; lang: string; password: string } | null>(null);
+  const [adding, setAdding] = useState(false);
   const invite = async () => {
+    setAdding(true);
     try {
-      await fn("invite-user", inv);
-      toast("✓ " + t("inviteSent"));
-      setInv({ ...inv, email: "", full_name: "" });
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/add-person", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+        body: JSON.stringify(inv),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error === "notSetUp" ? t("addNotSetUp") : j.error === "exists" ? t("addExists") : j.error === "officeOnly" ? t("addOfficeOnly") : t("error") + " " + (j.error || r.status));
+      setAdded({ name: inv.full_name.trim(), email: j.email, lang: inv.lang, password: j.password });
+      toast("✓ " + t("personAdded"));
       reload();
     } catch (e) {
-      toast(t("error") + " " + ((e as Error).message || ""));
+      toast((e as Error).message || t("error"));
     }
+    setAdding(false);
   };
-  const shareWelcome = async () => {
-    const q = new URLSearchParams({ name: inv.full_name.trim(), lang: inv.lang, ...(inv.email.includes("@") ? { email: inv.email.trim() } : {}) });
+  const shareWelcome = async (p = { name: inv.full_name.trim(), lang: inv.lang, email: inv.email.trim() }) => {
+    const q = new URLSearchParams({ name: p.name, lang: p.lang, ...(p.email.includes("@") ? { email: p.email } : {}) });
     const url = `${location.origin}/welcome?${q}`;
-    const tt = translator(inv.lang as Lang);
-    const text = `${tt("welMsg").replace("{name}", inv.full_name.trim().split(" ")[0])}\n${url}`;
+    const tt = translator(p.lang as Lang);
+    const text = `${tt("welMsg").replace("{name}", p.name.split(" ")[0])}\n${url}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); toast("✓ " + t("bugCopied").split(".")[0]); }
     } catch { /* closed the share sheet */ }
+  };
+  const sharePw = async (pw: string) => {
+    try {
+      if (navigator.share) await navigator.share({ text: pw });
+      else { await navigator.clipboard.writeText(pw); toast("✓ " + t("copied")); }
+    } catch { /* closed */ }
   };
   const addSite = async () => {
     const { error } = await sb.from("sites").insert({ ...site, company_id: me!.company_id, client_name: site.client_name || null, client_email: site.client_email || null });
@@ -122,17 +139,28 @@ export function People() {
       <h2>{t("people")}</h2>
       <div className="list">{people.map((p) => <div key={p.id} className="card row"><span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800 }}>{p.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span><div className="grow"><b>{p.full_name}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}</small></div></div>)}</div>
       <div className="card" style={{ marginTop: 10 }}>
-        <b>{t("invite")}</b>
+        <b>{t("addPerson")}</b>
         {inp(inv.full_name, (v) => setInv({ ...inv, full_name: v }), "iv-n", t("fullName"))}
         {inp(inv.email, (v) => setInv({ ...inv, email: v }), "iv-e", t("email"))}
         <label className="f" htmlFor="iv-r">{t("role")}</label>
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
-        <button className="btn dark" disabled={!inv.full_name.trim()} onClick={shareWelcome}>📲 {t("welShare")}</button>
-        <p className="note">{t("welShareNote")}</p>
-        <button className="btn ghost" disabled={!inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{t("invite")}</button>
+        <button className="btn dark" disabled={adding || !inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{adding ? "…" : "＋ " + t("addPerson")}</button>
+        <p className="note">{t("addPersonNote")}</p>
+        <button className="btn ghost" disabled={!inv.full_name.trim()} onClick={() => shareWelcome()}>📲 {t("welShare")}</button>
       </div>
+      {added && (
+        <div className="card" style={{ marginTop: 10, borderColor: "var(--ok)", borderWidth: 2 }}>
+          <b>✓ {added.name} · {added.email}</b>
+          <p className="note" style={{ marginTop: 6 }}>{t("startPw")}</p>
+          <p style={{ fontFamily: "ui-monospace, monospace", fontSize: 22, fontWeight: 800, margin: "4px 0 0", userSelect: "all" }}>{added.password}</p>
+          <button className="btn dark" onClick={() => shareWelcome({ name: added.name, lang: added.lang, email: added.email })}>📲 1. {t("welShare")}</button>
+          <button className="btn ghost" onClick={() => sharePw(added.password)}>🔑 2. {t("sharePw")}</button>
+          <p className="note">{t("addedNote")}</p>
+          <button className="linkbtn" onClick={() => setAdded(null)}>{t("done")}</button>
+        </div>
+      )}
       <h2>{t("site")}</h2>
       <div className="list">{[...sites].sort((a, b) => Number(!!b.pending) - Number(!!a.pending)).map((s) => <SiteRow key={s.id} s={s} />)}</div>
       <div className="card" style={{ marginTop: 10 }}>
