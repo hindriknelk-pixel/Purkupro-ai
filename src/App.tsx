@@ -21,9 +21,9 @@ const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat", "vacation"],
   worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage", "vacation"],
   mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage", "vacation"],
-  boss: ["overview", "sheets", "chat", "vacation", "issues", "machines", "cars", "storage"],
+  boss: ["overview", "sheets", "chat", "vacation", "issues", "machines", "cars", "storage", "people"],
 } as const;
-const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", vacation: "/vacation", overview: "/" };
+const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", vacation: "/vacation", people: "/people", overview: "/" };
 
 const ROLES: Role[] = ["laborer", "worker", "mechanic", "boss"];
 
@@ -94,6 +94,7 @@ function Shell() {
           <Route path="/vacation" element={<VacationPage />} />
           <Route path="/bugs" element={<Bugs />} />
           <Route path="/push-setup" element={me!.is_dev ? <PushSetup /> : <Navigate to="/" />} />
+          <Route path="/people" element={me!.role === "boss" ? <People part="people" /> : <Navigate to="/" />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
