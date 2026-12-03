@@ -168,6 +168,8 @@ export function MachineDetail() {
   const loc = useLocation();
   const m = machine(id!);
   const [editing, setEditing] = useState(false);
+  const [nextEd, setNextEd] = useState<string | null>(null);
+  const [inspEd, setInspEd] = useState<string | null>(null);
   const [hours, setHours] = useState("");
   const [notes, setNotes] = useState<Note[]>([]);
   const [chat, setChat] = useState<AiMsg[]>([]);
@@ -200,6 +202,23 @@ export function MachineDetail() {
   const open = issues.filter((i) => i.machine_id === m.id && i.status !== "fixed");
   const fixed = issues.filter((i) => i.machine_id === m.id && i.status === "fixed");
 
+  // Set the km / hours of the next service directly; the interval stays the same.
+  const saveNext = async () => {
+    const v = Math.round(+(nextEd ?? ""));
+    if (!(v > 0) || v > 5_000_000) return toast(t("tooBig"));
+    const { error } = await sb.from("machines").update({ last_service_hours: v - m.service_every }).eq("id", m.id);
+    if (error) return toast(t("error") + " (" + error.message + ")");
+    toast(`✓ ${t("nextService")} ${fmt(v, lang)} ${u}`);
+    setNextEd(null);
+    reload();
+  };
+  const saveInsp = async () => {
+    const { error } = await sb.from("machines").update({ inspection_due: inspEd || null }).eq("id", m.id);
+    if (error) return toast(t("error") + " (" + error.message + ")");
+    toast("✓ " + t("saved2"));
+    setInspEd(null);
+    reload();
+  };
   const saveHours = async () => {
     const v = Math.round(+hours);
     if (!(v > 0)) return;
@@ -247,17 +266,31 @@ export function MachineDetail() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 10, flexWrap: "wrap" }}>
           <div><small style={{ color: "var(--mut)" }}>{t(car ? "odometer" : "hoursMeter")}</small><div className="meter">{fmt(m.hours, lang)} {u}</div></div>
           <div style={{ textAlign: "right" }}>
-            <small style={{ color: "var(--mut)" }}>{t("nextService")} {fmt(next, lang)} {u}</small><br />
+            <button className="linkbtn" style={{ color: "var(--mut)", fontSize: 13, padding: 0 }} onClick={() => setNextEd(String(next))}>{t("nextService")} {fmt(next, lang)} {u} ✎</button><br />
             <b style={{ color: left < 0 ? "var(--red)" : "inherit" }}>{left < 0 ? `${fmt(-left, lang)} ${u} ${t("overdue")}` : `${fmt(left, lang)} ${u} ${t("left")}`}</b>
           </div>
         </div>
+        {nextEd !== null && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end" }}>
+            <div style={{ flex: 1 }}><label className="f" htmlFor="mnext" style={{ marginTop: 0 }}>{t("nextService")} ({u})</label><input type="number" id="mnext" inputMode="numeric" value={nextEd} onChange={(e) => setNextEd(e.target.value)} autoFocus /></div>
+            <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveNext}>OK</button>
+            <button className="btn sm ghost" style={{ margin: 0, minHeight: 46, width: "auto" }} onClick={() => setNextEd(null)}>×</button>
+          </div>
+        )}
         <div className="bar"><i className={left < 0 ? "r" : "c"} style={{ width: `${Math.min(100, Math.max(0, ((m.hours - m.last_service_hours) / m.service_every) * 100))}%` }} /></div>
         <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end" }}>
           <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t(car ? "updKm" : "updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
           <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveHours}>OK</button>
         </div>
         {car && <p style={{ margin: "12px 0 0" }}>{t("driver")}: <b>{person(m.driver_id ?? null)?.full_name ?? t("noDriver")}</b></p>}
-        {car && m.inspection_due && <p style={{ margin: "12px 0 0" }}>{t("inspectionDue")}: <b style={{ color: insp !== null && insp < 0 ? "var(--red)" : insp !== null && insp <= 30 ? "var(--warn)" : "inherit" }}>{new Date(m.inspection_due + "T12:00:00").toLocaleDateString(lang)}</b></p>}
+        {car && inspEd === null && <p style={{ margin: "12px 0 0" }}>{t("inspectionDue")}: <button className="linkbtn" style={{ padding: 0, fontSize: "inherit" }} onClick={() => setInspEd(m.inspection_due ?? "")}><b style={{ color: insp !== null && insp < 0 ? "var(--red)" : insp !== null && insp <= 30 ? "var(--warn)" : "inherit" }}>{m.inspection_due ? new Date(m.inspection_due + "T12:00:00").toLocaleDateString(lang) : "—"}</b> ✎</button></p>}
+        {car && inspEd !== null && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "flex-end" }}>
+            <div style={{ flex: 1 }}><label className="f" htmlFor="minsp" style={{ marginTop: 0 }}>{t("inspectionDue")}</label><input type="date" id="minsp" value={inspEd} onChange={(e) => setInspEd(e.target.value)} /></div>
+            <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveInsp}>OK</button>
+            <button className="btn sm ghost" style={{ margin: 0, minHeight: 46, width: "auto" }} onClick={() => setInspEd(null)}>×</button>
+          </div>
+        )}
         <button className="btn sm ghost" onClick={serviceDone}>🔧 {t("serviceDone")}</button>
         <p className="note">{m.last_service_date ? `${t("lastService")}: ${new Date(m.last_service_date + "T12:00:00").toLocaleDateString(lang)} · ${fmt(m.last_service_hours, lang)} ${u}` : car ? "" : `${t("serial")} ${m.serial ?? "–"} · ${t("year")} ${m.year ?? "–"}`}</p>
       </div>
