@@ -50,3 +50,13 @@ main{padding-bottom:40px}
 .drawer>nav>a svg{width:24px;height:24px}
 .drawer>nav>a.on{background:var(--y);color:#111}
 .drawer>nav>a em{margin-left:auto;background:var(--red);color:#fff;font:700 12px/1 Archivo;font-style:normal;padding:4px 7px;border-radius:999px}
+
+/* Small bolted menu plate left of the header logo */
+.topl{display:flex;align-items:center;gap:9px;min-width:0}
+.mbtn{position:relative;flex:none;width:40px;height:40px;border:0;padding:0 9px 6px;background:var(--y);color:#111;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:4px;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px))}
+.mbtn span{display:block;height:3px;background:#111;border-radius:1px}
+.mbtn span:nth-child(2){width:72%}
+.mbtn i{position:absolute;bottom:4px;width:5px;height:5px;background:#111;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.mbtn i.bl{left:7px}.mbtn i.br{right:7px}
+.mbtn em{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--red,#e5484d);box-shadow:0 0 0 2px var(--y)}
+.mbtn:active{transform:translateY(1px)}
