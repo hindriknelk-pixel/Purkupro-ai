@@ -60,7 +60,7 @@ h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:24px 0 8px;text-transf
 .day.wk{opacity:.5}
 .day.sel{outline:3px solid var(--ink);outline-offset:1px}
 label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
-select,input[type=text],input[type=time],input[type=number],textarea{width:100%;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);min-height:46px}
+select,input[type=text],input[type=password],input[type=email],input[type=time],input[type=number],textarea{width:100%;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);min-height:46px}
 textarea{min-height:84px;resize:vertical}
 .three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
