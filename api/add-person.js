@@ -14,7 +14,7 @@ const makePassword = () => "Pp-" + Array.from({ length: 10 }, () => ABC[randomIn
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
-  const anon = process.env.VITE_SUPABASE_ANON_KEY, svc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anon = (process.env.VITE_SUPABASE_ANON_KEY || "").trim(), svc = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
   if (!url || !anon || !svc) return res.status(503).json({ error: "notSetUp" });
   const token = (req.headers.authorization || "").replace(/^Bearer /i, "");
   if (!token) return res.status(401).json({ error: "signIn" });
@@ -27,7 +27,11 @@ export default async function handler(req, res) {
   if (!me.ok) return res.status(401).json({ error: "signIn" });
   const { id: callerId } = await me.json();
   const pr = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=company_id,role,active,is_dev`, { headers: admin });
-  if (!pr.ok) return res.status(500).json({ error: "serverKey", detail: (await pr.text()).slice(0, 200) });
+  if (!pr.ok) {
+    const t = await pr.text();
+    // 42501 = the key works but the server role has no table rights yet.
+    return res.status(500).json({ error: /42501|permission denied/i.test(t) ? "serverGrants" : "serverKey", detail: `${pr.status} ${t.slice(0, 160)}` });
+  }
   const caller = (await pr.json())[0];
   // Office, or a developer whatever role they are trying out.
   if (!caller || !caller.active || (caller.role !== "boss" && !caller.is_dev)) return res.status(403).json({ error: "officeOnly" });

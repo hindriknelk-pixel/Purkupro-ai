@@ -100,7 +100,7 @@ export function People() {
         body: JSON.stringify(inv),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error === "notSetUp" ? t("addNotSetUp") : j.error === "exists" ? t("addExists") : j.error === "officeOnly" ? t("addOfficeOnly") : j.error === "serverKey" ? t("addKeyWrong") : t("error") + " " + (j.error || r.status) + (j.detail ? " · " + j.detail : ""));
+      if (!r.ok) throw new Error(j.error === "notSetUp" ? t("addNotSetUp") : j.error === "exists" ? t("addExists") : j.error === "officeOnly" ? t("addOfficeOnly") : j.error === "serverKey" ? t("addKeyWrong") + (j.detail ? " (" + j.detail + ")" : "") : j.error === "serverGrants" ? t("addGrants") : t("error") + " " + (j.error || r.status) + (j.detail ? " · " + j.detail : ""));
       setAdded({ name: inv.full_name.trim(), email: j.email, lang: inv.lang, password: j.password });
       toast("✓ " + t("personAdded"));
       reload();
