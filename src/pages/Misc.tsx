@@ -202,6 +202,12 @@ function PeopleList() {
     toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
     if (!error) { setOpen(null); load(); reload(); }
   };
+  const seen = (p: Profile) => {
+    if (!p.last_seen) return t("peNever");
+    const m = Math.max(0, Math.round((Date.now() - new Date(p.last_seen).getTime()) / 60_000));
+    if (m < 6) return "on";
+    return t("peSeen").replace("{t}", m < 60 ? m + " min" : m < 48 * 60 ? Math.round(m / 60) + " h" : Math.round(m / 1440) + " " + t("days"));
+  };
   if (!all) return <p className="sub">{t("loading")}</p>;
   const list = [...all].sort((a, b) => Number(b.active) - Number(a.active));
   return (
@@ -212,7 +218,7 @@ function PeopleList() {
           <div key={p.id} className="card" style={{ opacity: p.active ? 1 : 0.55 }}>
             <button className="row" onClick={() => edit(p)} style={{ all: "unset", display: "flex", gap: 12, alignItems: "center", width: "100%", cursor: "pointer" }}>
               <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
-              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small></div>
+              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
               <span aria-hidden style={{ opacity: 0.6 }}>{open === p.id ? "▴" : "✎"}</span>
             </button>
             {open === p.id && (

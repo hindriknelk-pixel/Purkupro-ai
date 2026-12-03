@@ -40,6 +40,14 @@ function Shell() {
   const [menu, setMenu] = useState(false);
   const [profile, setProfile] = useState(false);
   useEffect(() => { setMenu(false); setProfile(false); }, [loc.pathname]);
+  // "Last seen" for the People page; the first one also tells the developer someone signed in.
+  useEffect(() => {
+    const ping = () => { if (document.visibilityState === "visible") sb.rpc("touch_seen").then(() => {}, () => {}); };
+    ping();
+    const iv = setInterval(ping, 4 * 60_000);
+    document.addEventListener("visibilitychange", ping);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", ping); };
+  }, []);
   const { rooms } = useRooms();
   const lowStock = useLowStock();
   const vacWaiting = usePendingVacations();
