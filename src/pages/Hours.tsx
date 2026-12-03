@@ -409,7 +409,7 @@ export function Overview() {
               {r.miss.slice(0, 4).map((k) => <Pill key={k} cls="miss">{+k.slice(8)}.{+k.slice(5, 7)} {t("missing")}</Pill>)}
               {r.miss.length > 4 && <Pill cls="miss">+{r.miss.length - 4}</Pill>}
               {r.open > 0 && <Pill cls="sent">{r.open} {t("unsigned")}</Pill>}
-              {subs.includes(r.w.id) ? <Pill cls="signed">✓ {t("sentBoss")}</Pill> : <Pill cls="draft">{t("notSent")}</Pill>}
+              {subs.includes(r.w.id) ? <Pill cls="signed">✓ {t("sentBoss")}</Pill> : <Pill cls="draft">{t("monthNotSent")}</Pill>}
             </div>
           </button>
         ))}
