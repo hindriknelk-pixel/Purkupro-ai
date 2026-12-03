@@ -83,14 +83,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     write("me", p);
     if (!p) return;
     if (!read("langSet", false)) setLangState(p.lang);
-    const [c, people, sites, machines, issues] = await Promise.all([
+    const [c, people, sites, machines, issues, carUsers] = await Promise.all([
       sb.from("companies").select("*").eq("id", p.company_id).single(),
       sb.from("profiles").select("*").eq("active", true).order("full_name"),
       sb.from("sites").select("*").eq("active", true).order("name"),
       sb.from("machines").select("*").eq("active", true).order("code"),
       sb.from("issues").select("*").order("created_at", { ascending: false }).limit(200),
+      // Car users (0014). Until that step is run the table is missing; cars then just show no users.
+      sb.from("car_users").select("machine_id,user_id"),
     ]);
-    const next = { company: c.data, people: people.data ?? [], sites: sites.data ?? [], machines: machines.data ?? [], issues: issues.data ?? [] };
+    const cu = (carUsers.data ?? []) as { machine_id: string; user_id: string }[];
+    const ms = ((machines.data ?? []) as Machine[]).map((m) => ({ ...m, user_ids: cu.filter((u) => u.machine_id === m.id).map((u) => u.user_id) }));
+    const next = { company: c.data, people: people.data ?? [], sites: sites.data ?? [], machines: ms, issues: issues.data ?? [] };
     setRef(next);
     write("ref", next);
   }, [session]);
