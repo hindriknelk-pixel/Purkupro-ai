@@ -10,6 +10,7 @@ import { mLabel, usesMachines, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
+import { loginEmail, showLogin } from "../lib/login";
 
 // ---------- Home ----------
 export function Home() {
@@ -57,7 +58,9 @@ export function Login() {
     e.preventDefault();
     setMsg("");
     if (usePw) {
-      const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: pw });
+      const login = loginEmail(email);
+      if (!login) return setMsg(t("badLogin"));
+      const { error } = await sb.auth.signInWithPassword({ email: login, password: pw });
       if (error) setMsg(`${t("loginFailed")} (${error.message})`);
     } else {
       const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: location.origin } });
@@ -70,10 +73,10 @@ export function Login() {
       <form className="card" onSubmit={submit} style={{ position: "relative", zIndex: 2 }}>
         <h1>{t("signIn")}</h1>
         {!configured && <p className="note" style={{ color: "var(--red)" }}>VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing</p>}
-        <label className="f" htmlFor="em">{t("email")}</label>
-        <input type="text" id="em" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label className="f" htmlFor="em">{t(usePw ? "emailOrPhone" : "email")}</label>
+        <input type="text" id="em" inputMode={usePw ? "text" : "email"} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         {usePw && (<><label className="f" htmlFor="pw">{t("password")}</label><input type="password" id="pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} style={{ width: "100%", fontSize: 16, padding: "11px 12px", border: "1.5px solid var(--line)", borderRadius: 10, minHeight: 46 }} /></>)}
-        <button className="btn dark" type="submit" disabled={!email.includes("@")}>{usePw ? t("signIn") : t("sendLink")}</button>
+        <button className="btn dark" type="submit" disabled={usePw ? !loginEmail(email) : !email.includes("@")}>{usePw ? t("signIn") : t("sendLink")}</button>
         <button className="linkbtn" type="button" style={{ marginTop: 10 }} onClick={() => setUsePw(!usePw)}>{usePw ? t("useLink") : t("usePassword")}</button>
         {msg && <p className="note">{msg}</p>}
         <div className="seg" style={{ marginTop: 14 }}>{LANGS.map((l) => <button type="button" key={l} className={"chip" + (l === lang ? " on" : "")} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
@@ -97,11 +100,11 @@ export function People() {
       const r = await fetch("/api/add-person", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
-        body: JSON.stringify(inv),
+        body: JSON.stringify({ ...inv, login: inv.email }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error === "notSetUp" ? t("addNotSetUp") : j.error === "exists" ? t("addExists") : j.error === "officeOnly" ? t("addOfficeOnly") : j.error === "serverKey" ? t("addKeyWrong") + (j.detail ? " (" + j.detail + ")" : "") : j.error === "serverGrants" ? t("addGrants") : t("error") + " " + (j.error || r.status) + (j.detail ? " · " + j.detail : ""));
-      setAdded({ name: inv.full_name.trim(), email: j.email, lang: inv.lang, password: j.password });
+      setAdded({ name: inv.full_name.trim(), email: showLogin(j.email), lang: inv.lang, password: j.password });
       toast("✓ " + t("personAdded"));
       reload();
     } catch (e) {
@@ -110,7 +113,7 @@ export function People() {
     setAdding(false);
   };
   const shareWelcome = async (p = { name: inv.full_name.trim(), lang: inv.lang, email: inv.email.trim() }) => {
-    const q = new URLSearchParams({ name: p.name, lang: p.lang, ...(p.email.includes("@") ? { email: p.email } : {}) });
+    const q = new URLSearchParams({ name: p.name, lang: p.lang, ...(loginEmail(p.email) ? { email: showLogin(loginEmail(p.email)!) } : {}) });
     const url = `${location.origin}/welcome?${q}`;
     const tt = translator(p.lang as Lang);
     const text = `${tt("welMsg").replace("{name}", p.name.split(" ")[0])}\n${url}`;
@@ -141,12 +144,13 @@ export function People() {
       <div className="card" style={{ marginTop: 10 }}>
         <b>{t("addPerson")}</b>
         {inp(inv.full_name, (v) => setInv({ ...inv, full_name: v }), "iv-n", t("fullName"))}
-        {inp(inv.email, (v) => setInv({ ...inv, email: v }), "iv-e", t("email"))}
+        {inp(inv.email, (v) => setInv({ ...inv, email: v }), "iv-e", t("emailOrPhone"))}
+        <p className="note" style={{ marginTop: 4 }}>{t("phoneHint")}</p>
         <label className="f" htmlFor="iv-r">{t("role")}</label>
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
-        <button className="btn dark" disabled={adding || !inv.email.includes("@") || !inv.full_name.trim()} onClick={invite}>{adding ? "…" : "＋ " + t("addPerson")}</button>
+        <button className="btn dark" disabled={adding || !loginEmail(inv.email) || !inv.full_name.trim()} onClick={invite}>{adding ? "…" : "＋ " + t("addPerson")}</button>
         <p className="note">{t("addPersonNote")}</p>
         <button className="btn ghost" disabled={!inv.full_name.trim()} onClick={() => shareWelcome()}>📲 {t("welShare")}</button>
       </div>
