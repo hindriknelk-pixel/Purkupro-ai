@@ -87,7 +87,7 @@ export function MonthPaper({ name, ym, entries }: { name: string; ym: string; en
         </div>
       </div>
       <div className="scroll">
-        <table>
+        <table className="mt">
           <thead>
             <tr><th>{t("date")}</th><th>{t("obj")}</th><th>{t("kind")}</th><th>{t("time")}</th><th className="num">{t("hours")}</th></tr>
           </thead>
@@ -100,7 +100,7 @@ export function MonthPaper({ name, ym, entries }: { name: string; ym: string; en
                   <td>{d}{e.queued ? " ⟳" : ""}</td>
                   <td className="w">{(site(e.site_id)?.name ?? "").split(",")[0]}</td>
                   <td className="w">{TASKS[e.task]?.[lang] ?? e.task}</td>
-                  <td>{e.start_time.slice(0, 5)}–{e.end_time.slice(0, 5)}</td>
+                  <td className="w">{e.start_time.slice(0, 5)}–<wbr />{e.end_time.slice(0, 5)}</td>
                   <td className="num">{fmt(Number(e.paid_hours), lang)}</td>
                 </tr>
               ) : (
