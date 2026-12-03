@@ -163,7 +163,7 @@ export function People({ part = "settings" }: { part?: "people" | "settings" }) 
           <p style={{ fontFamily: "ui-monospace, monospace", fontSize: 22, fontWeight: 800, margin: "4px 0 0", userSelect: "all" }}>{added.password}</p>
           <button className="btn dark" onClick={() => shareWelcome({ name: added.name, lang: added.lang, email: added.email })}>📲 1. {t("welShare")}</button>
           <button className="btn ghost" onClick={() => sharePw(added.password)}>🔑 2. {t("sharePw")}</button>
-          <p className="note">{t("addedNote")}</p>
+          <p className="note">{t(added.email.includes("@") ? "addedNote" : "addedNotePhone")}</p>
           <button className="linkbtn" onClick={() => setAdded(null)}>{t("done")}</button>
         </div>
       )}
@@ -190,12 +190,12 @@ export function People({ part = "settings" }: { part?: "people" | "settings" }) 
 
 /** Everyone in the company, also people who are turned off. Office can change role and language, or turn someone off. */
 function PeopleList() {
-  const { t, me, toast, reload } = useApp();
+  const { t, me, toast, reload, people } = useApp();
   const [all, setAll] = useState<Profile[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [f, setF] = useState<{ role: Role; lang: Profile["lang"]; active: boolean }>({ role: "worker", lang: "fi", active: true });
   const load = () => sb.from("profiles").select("*").order("full_name").then(({ data }) => setAll((data as Profile[]) ?? []));
-  useEffect(() => { load(); }, []); // eslint-disable-line
+  useEffect(() => { load(); }, [people]); // eslint-disable-line -- reload after Add person or an edit
   const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: p.role, lang: p.lang, active: p.active }); };
   const save = async (p: Profile) => {
     const { error } = await sb.from("profiles").update(f).eq("id", p.id);
