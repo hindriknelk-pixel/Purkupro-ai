@@ -1,0 +1,53 @@
+import type { Lang } from "./strings";
+
+// Vacation applications (Dec 3).
+export const VACATION: Record<Lang, Record<string, string>> = {
+  en: {
+    vacation: "Vacations", vaSub: "Apply for a vacation. The office approves it and you get a notification.", vaSubBoss: "Approve vacations and choose when you are reminded before someone leaves.",
+    vaApply: "Apply for vacation", vaFrom: "First day", vaTo: "Last day", vaNote: "Note (optional)", vaNotePh: "E.g. summer vacation, family trip", vaSend: "Send application", vaSent: "Application sent",
+    vaMine: "My vacations", vaNone: "No applications yet.", vaDays: "days", vaDay: "day",
+    vaSt_pending: "Waiting", vaSt_approved: "Approved", vaSt_rejected: "Not approved", vaSt_cancelled: "Cancelled",
+    vaCancel: "Cancel application", vaCancelQ: "Cancel this vacation?", vaCancelled: "Cancelled",
+    vaWaiting: "Waiting for approval", vaApprove: "Approve", vaReject: "Reject", vaWhy: "Message to the worker (optional)", vaApproved: "Approved", vaRejected: "Not approved",
+    vaUpcoming: "Approved, coming up", vaNowOff: "On vacation now", vaPast: "Earlier", vaNoUpcoming: "No approved vacations coming up.",
+    vaRem: "Reminders before a vacation", vaRemSub: "You get a notification this many days before an approved vacation starts, around 8 in the morning.", vaRemNone: "No reminders. Add one below.",
+    vaRemAdd: "Add", vaRemDays: "days before", vaRemDay: "day before", vaRemSame: "on the first day", vaRemPh: "Days",
+    vaOffline: "No signal. Vacations need signal.", vaBadDates: "The last day can't be before the first day.", vaFromOffice: "Office", vaOverlap: "Also off then",
+  },
+  fi: {
+    vacation: "Lomat", vaSub: "Hae lomaa. Toimisto hyväksyy sen ja saat ilmoituksen.", vaSubBoss: "Hyväksy lomat ja valitse milloin saat muistutuksen ennen kuin joku lähtee lomalle.",
+    vaApply: "Hae lomaa", vaFrom: "Ensimmäinen päivä", vaTo: "Viimeinen päivä", vaNote: "Lisätieto (vapaaehtoinen)", vaNotePh: "Esim. kesäloma, perhematka", vaSend: "Lähetä hakemus", vaSent: "Hakemus lähetetty",
+    vaMine: "Omat lomat", vaNone: "Ei hakemuksia vielä.", vaDays: "päivää", vaDay: "päivä",
+    vaSt_pending: "Odottaa", vaSt_approved: "Hyväksytty", vaSt_rejected: "Ei hyväksytty", vaSt_cancelled: "Peruttu",
+    vaCancel: "Peru hakemus", vaCancelQ: "Perutaanko tämä loma?", vaCancelled: "Peruttu",
+    vaWaiting: "Odottaa hyväksyntää", vaApprove: "Hyväksy", vaReject: "Hylkää", vaWhy: "Viesti työntekijälle (vapaaehtoinen)", vaApproved: "Hyväksytty", vaRejected: "Ei hyväksytty",
+    vaUpcoming: "Hyväksytyt, tulossa", vaNowOff: "Lomalla nyt", vaPast: "Aiemmat", vaNoUpcoming: "Ei tulevia hyväksyttyjä lomia.",
+    vaRem: "Muistutukset ennen lomaa", vaRemSub: "Saat ilmoituksen näin monta päivää ennen hyväksytyn loman alkua, noin klo 8 aamulla.", vaRemNone: "Ei muistutuksia. Lisää alla.",
+    vaRemAdd: "Lisää", vaRemDays: "päivää ennen", vaRemDay: "päivä ennen", vaRemSame: "ensimmäisenä päivänä", vaRemPh: "Päiviä",
+    vaOffline: "Ei verkkoa. Lomat tarvitsevat verkon.", vaBadDates: "Viimeinen päivä ei voi olla ennen ensimmäistä.", vaFromOffice: "Toimisto", vaOverlap: "Samaan aikaan lomalla",
+  },
+  et: {
+    vacation: "Puhkused", vaSub: "Taotle puhkust. Kontor kinnitab selle ja sa saad teate.", vaSubBoss: "Kinnita puhkused ja vali, millal saad meeldetuletuse enne kellegi puhkuse algust.",
+    vaApply: "Taotle puhkust", vaFrom: "Esimene päev", vaTo: "Viimane päev", vaNote: "Märkus (vabatahtlik)", vaNotePh: "Nt suvepuhkus, perereis", vaSend: "Saada taotlus", vaSent: "Taotlus saadetud",
+    vaMine: "Minu puhkused", vaNone: "Taotlusi veel pole.", vaDays: "päeva", vaDay: "päev",
+    vaSt_pending: "Ootel", vaSt_approved: "Kinnitatud", vaSt_rejected: "Ei kinnitatud", vaSt_cancelled: "Tühistatud",
+    vaCancel: "Tühista taotlus", vaCancelQ: "Tühistada see puhkus?", vaCancelled: "Tühistatud",
+    vaWaiting: "Ootab kinnitamist", vaApprove: "Kinnita", vaReject: "Keeldu", vaWhy: "Sõnum töötajale (vabatahtlik)", vaApproved: "Kinnitatud", vaRejected: "Ei kinnitatud",
+    vaUpcoming: "Kinnitatud, tulemas", vaNowOff: "Praegu puhkusel", vaPast: "Varasemad", vaNoUpcoming: "Tulevaid kinnitatud puhkusi pole.",
+    vaRem: "Meeldetuletused enne puhkust", vaRemSub: "Saad teate nii mitu päeva enne kinnitatud puhkuse algust, umbes kell 8 hommikul.", vaRemNone: "Meeldetuletusi pole. Lisa allpool.",
+    vaRemAdd: "Lisa", vaRemDays: "päeva enne", vaRemDay: "päev enne", vaRemSame: "esimesel päeval", vaRemPh: "Päevi",
+    vaOffline: "Võrku pole. Puhkused vajavad võrku.", vaBadDates: "Viimane päev ei saa olla enne esimest.", vaFromOffice: "Kontor", vaOverlap: "Samal ajal puhkusel",
+  },
+  ru: {
+    vacation: "Отпуска", vaSub: "Подайте заявление на отпуск. Офис его одобрит, и вы получите уведомление.", vaSubBoss: "Одобряйте отпуска и выберите, когда получать напоминание перед чьим-то отпуском.",
+    vaApply: "Заявление на отпуск", vaFrom: "Первый день", vaTo: "Последний день", vaNote: "Примечание (необязательно)", vaNotePh: "Напр. летний отпуск, поездка с семьёй", vaSend: "Отправить заявление", vaSent: "Заявление отправлено",
+    vaMine: "Мои отпуска", vaNone: "Заявлений пока нет.", vaDays: "дн.", vaDay: "день",
+    vaSt_pending: "Ожидает", vaSt_approved: "Одобрен", vaSt_rejected: "Не одобрен", vaSt_cancelled: "Отменён",
+    vaCancel: "Отменить заявление", vaCancelQ: "Отменить этот отпуск?", vaCancelled: "Отменено",
+    vaWaiting: "Ждут одобрения", vaApprove: "Одобрить", vaReject: "Отклонить", vaWhy: "Сообщение работнику (необязательно)", vaApproved: "Одобрено", vaRejected: "Не одобрено",
+    vaUpcoming: "Одобренные, впереди", vaNowOff: "Сейчас в отпуске", vaPast: "Ранее", vaNoUpcoming: "Нет предстоящих одобренных отпусков.",
+    vaRem: "Напоминания перед отпуском", vaRemSub: "Вы получите уведомление за столько дней до начала одобренного отпуска, около 8 утра.", vaRemNone: "Напоминаний нет. Добавьте ниже.",
+    vaRemAdd: "Добавить", vaRemDays: "дн. до", vaRemDay: "день до", vaRemSame: "в первый день", vaRemPh: "Дней",
+    vaOffline: "Нет сети. Для отпусков нужна сеть.", vaBadDates: "Последний день не может быть раньше первого.", vaFromOffice: "Офис", vaOverlap: "В это же время в отпуске",
+  },
+};
