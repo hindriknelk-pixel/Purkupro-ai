@@ -152,7 +152,7 @@ export function People({ part = "settings" }: { part?: "people" | "settings" }) 
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("peLang")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
-        <button className="btn dark" disabled={adding || !loginEmail(inv.email) || !inv.full_name.trim()} onClick={invite}>{adding ? "…" : "＋ " + t("addPerson")}</button>
+        <button className="btn dark" disabled={adding || !inv.email.trim() || !inv.full_name.trim()} onClick={() => (loginEmail(inv.email) ? invite() : toast(t("badLogin")))}>{adding ? "…" : "＋ " + t("addPerson")}</button>
         <p className="note">{t("addPersonNote")}</p>
         <button className="btn ghost" disabled={!inv.full_name.trim()} onClick={() => shareWelcome()}>📲 {t("welShare")}</button>
       </div>

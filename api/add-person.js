@@ -15,9 +15,10 @@ function loginEmail(input) {
   const raw = String(input || "").trim();
   const v = raw.toLowerCase();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v;
-  if (!raw || /[^\d\s()+\-.]/.test(raw)) return null;
-  let d = raw.replace(/\D/g, "");
-  if (raw.startsWith("+")) { /* international */ } else if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "358" + d.slice(1);
+  const ph = raw.normalize("NFKC").replace(/[^\p{L}\p{N}+@]/gu, "");
+  if (!ph || /[\p{L}@]/u.test(ph)) return null;
+  let d = ph.replace(/\D/g, "");
+  if (ph.startsWith("+")) { /* international */ } else if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "358" + d.slice(1);
   return d.length >= 8 && d.length <= 15 ? `${d}@${PHONE_DOMAIN}` : null;
 }
 const makePassword = () => "Pp-" + Array.from({ length: 10 }, () => ABC[randomInt(ABC.length)]).join("");

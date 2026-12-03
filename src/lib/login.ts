@@ -5,8 +5,9 @@ export const PHONE_DOMAIN = "tel.purkupro.fi";
 
 /** Digits of a phone number with country code, or null. "0…" is read as Finnish (+358). */
 export function phoneDigits(s: string): string | null {
-  const raw = s.trim();
-  if (!raw || raw.includes("@") || /[^\d\s()+\-.]/.test(raw)) return null;
+  // Pasted numbers can carry invisible marks, no-break spaces or a wide "＋"; only letters or @ make it not a phone.
+  const raw = s.normalize("NFKC").replace(/[^\p{L}\p{N}+@]/gu, "");
+  if (!raw || /[\p{L}@]/u.test(raw)) return null;
   let d = raw.replace(/\D/g, "");
   if (raw.startsWith("+")) { /* already international */ }
   else if (d.startsWith("00")) d = d.slice(2);
