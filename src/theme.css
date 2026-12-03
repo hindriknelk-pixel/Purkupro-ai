@@ -115,7 +115,7 @@ tfoot td{font-weight:800;border-bottom:0;font-size:16px}
 .row .grow{flex:1}
 .row b{display:block;font-size:16px}
 .row small{color:var(--mut);font-size:14px}
-.pill{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1.5px solid currentColor;display:inline-block}
+.pill{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1.5px solid currentColor;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .pill.ok,.pill.signed,.pill.fixed{color:var(--ok)}.pill.sent,.pill.issue,.pill.open,.pill.lim{color:var(--warn)}.pill.draft{color:var(--mut)}.pill.miss,.pill.stop{color:var(--red)}
 .pill.repair,.pill.progress{background:var(--k);color:var(--y);border-color:var(--k)}
 .big{font:800 30px/1 "Barlow Condensed",sans-serif}
