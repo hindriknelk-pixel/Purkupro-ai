@@ -15,14 +15,14 @@ import { IssueLink } from "./Hours";
 export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?: () => void; car?: boolean }) {
   const { t, me, toast, reload, people } = useApp();
   const car = m ? isCar(m) : !!carProp;
-  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "", user_ids: m?.user_ids ?? [] };
+  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "", vin: m?.vin ?? "", user_ids: m?.user_ids ?? [] };
   const [open, setOpen] = useState(!!m);
   const [f, setF] = useState(init);
   const save = async () => {
     const h = +f.hours || 0;
     // Database columns are whole numbers up to about 2 billion; no machine or car gets near 5 million.
     if (h < 0 || h > 5_000_000 || +f.service_every < 0 || +f.service_every > 5_000_000) return toast(t("tooBig"));
-    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null } : {}) };
+    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null, vin: f.vin.replace(/\s+/g, "").toUpperCase() || null } : {}) };
     const res = m
       ? await sb.from("machines").update(row).eq("id", m.id)
       // code is an internal id now; people see brand + model
@@ -35,10 +35,10 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
       if (add.length) error = (await sb.from("car_users").insert(add.map((user_id) => ({ machine_id: mid, user_id, company_id: me!.company_id })))).error;
       if (!error && del.length) error = (await sb.from("car_users").delete().eq("machine_id", mid).in("user_id", del)).error;
     }
-    toast(error ? t("error") + " (" + (/machines_kind_check|inspection_due|car_users|created_by/.test(error.message) ? t("carsNotSetUp") : error.message) + ")" : "✓ " + t(m ? "saved2" : "added"));
+    toast(error ? t("error") + " (" + (/machines_kind_check|inspection_due|car_users|created_by|vin/.test(error.message) ? t("carsNotSetUp") : error.message) + ")" : "✓ " + t(m ? "saved2" : "added"));
     if (!error) { if (!m) { setF(init); setOpen(false); } reload(); onDone?.(); }
   };
-  const inp = (k: "name" | "type" | "serial" | "hours" | "service_every", label: string, ph = "", num = false) => (
+  const inp = (k: "name" | "type" | "serial" | "vin" | "hours" | "service_every", label: string, ph = "", num = false) => (
     <><label className="f" htmlFor={"m-" + k}>{label}</label><input type="text" inputMode={num ? "numeric" : undefined} id={"m-" + k} placeholder={ph} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></>
   );
   const addL = car ? "addCar" : "addMachine", editL = car ? "editCar" : "editMachine";
@@ -49,6 +49,7 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
       {inp("name", t("brand"), "Toyota")}
       {inp("type", t("model"), "Hilux")}
       {inp("serial", t("plate"), "ABC-123")}
+      {inp("vin", t("vin"), "JTEBU3FJ…")}
       {inp("hours", t("odometer"), "", true)}
       {inp("service_every", t("serviceEveryKm"), "15000", true)}
       <label className="f" htmlFor="m-insp">{t("inspectionDue")}</label>
@@ -298,6 +299,7 @@ export function MachineDetail() {
           <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t(car ? "updKm" : "updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
           <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveHours}>OK</button>
         </div>}
+        {car && m.vin && <p style={{ margin: "12px 0 0" }}>{t("vin")}: <b style={{ fontFamily: "ui-monospace, monospace", userSelect: "all", wordBreak: "break-all" }}>{m.vin}</b></p>}
         {car && <p style={{ margin: "12px 0 0" }}>{t("driver")}: <b>{users || t("noDriver")}</b></p>}
         {car && inspEd === null && <p style={{ margin: "12px 0 0" }}>{t("inspectionDue")}: <button className="linkbtn" style={{ padding: 0, fontSize: "inherit" }} disabled={!can} onClick={() => setInspEd(m.inspection_due ?? "")}><b style={{ color: insp !== null && insp < 0 ? "var(--red)" : insp !== null && insp <= 30 ? "var(--warn)" : "inherit" }}>{m.inspection_due ? new Date(m.inspection_due + "T12:00:00").toLocaleDateString(lang) : "—"}</b>{can && " ✎"}</button></p>}
         {car && inspEd !== null && (
