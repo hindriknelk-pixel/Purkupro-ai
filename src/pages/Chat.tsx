@@ -155,7 +155,7 @@ export function ChatRoom() {
       sb.removeChannel(ch);
     };
   }, [id]); // eslint-disable-line
-  useEffect(() => bottom.current?.scrollIntoView({ block: "end" }), [msgs.length]);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
 
   const send = async () => {
     if (!text.trim() && !img) return;
