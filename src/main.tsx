@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { Crash } from "./Crash";
 import { AppProvider } from "./store";
 import "./theme.css";
 import "./extra.css";
@@ -20,8 +21,10 @@ registerSW({
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <AppProvider>
-      <App />
-    </AppProvider>
+    <Crash>
+      <AppProvider>
+        <App />
+      </AppProvider>
+    </Crash>
   </React.StrictMode>,
 );

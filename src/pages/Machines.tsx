@@ -174,7 +174,7 @@ export function MachineDetail() {
     sb.from("ai_messages").select("*").eq("machine_id", id!).order("created_at").limit(40).then(({ data }) => setChat(data ?? []));
   };
   useEffect(load, [id]);
-  useEffect(() => setHours(m ? String(m.hours) : ""), [m?.hours]); // eslint-disable-line
+  useEffect(() => { setHours(m ? String(m.hours) : ""); }, [m?.hours]); // eslint-disable-line
   useEffect(() => {
     if (loc.hash) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ block: "start" }), 300);
   }, [loc.hash]);
