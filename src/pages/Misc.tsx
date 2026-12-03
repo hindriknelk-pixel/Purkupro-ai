@@ -3,10 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { ClientPaper, Icon, Logo, SignaturePad } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
-import { dname, today, perLbl } from "../lib/util";
+import { dname, initials, today, perLbl } from "../lib/util";
 import { LANGS, type Lang } from "../lib/strings";
 import { translator } from "../lib/i18n";
-import { mLabel, usesMachines, type Role, type Site } from "../lib/types";
+import { mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
@@ -86,7 +86,7 @@ export function Login() {
 }
 
 // ---------- Office: people, sites, machines ----------
-export function People() {
+export function People({ part = "settings" }: { part?: "people" | "settings" }) {
   const { t, people, sites, machines, toast, reload } = useApp();
   const [inv, setInv] = useState({ email: "", full_name: "", role: "worker" as Role, lang: "fi" });
   const [site, setSite] = useState({ name: "", client_name: "", client_email: "", sign_period: "month" });
@@ -138,9 +138,11 @@ export function People() {
   );
   return (
     <>
-      <h1>{t("settings")}</h1>
-      <h2>{t("people")}</h2>
-      <div className="list">{people.map((p) => <div key={p.id} className="card row"><span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800 }}>{p.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span><div className="grow"><b>{p.full_name}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}</small></div></div>)}</div>
+      <h1>{t(part === "people" ? "people" : "settings")}</h1>
+      {part === "settings" && <Link className="btn ghost" to="/people">👥 {t("people")} ({people.length}) ›</Link>}
+      {part === "people" && (<>
+      <p className="sub">{t("peSub")}</p>
+      <PeopleList />
       <div className="card" style={{ marginTop: 10 }}>
         <b>{t("addPerson")}</b>
         {inp(inv.full_name, (v) => setInv({ ...inv, full_name: v }), "iv-n", t("fullName"))}
@@ -148,7 +150,7 @@ export function People() {
         <p className="note" style={{ marginTop: 4 }}>{t("phoneHint")}</p>
         <label className="f" htmlFor="iv-r">{t("role")}</label>
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
-        <label className="f" htmlFor="iv-l">{t("myLanguage")}</label>
+        <label className="f" htmlFor="iv-l">{t("peLang")}</label>
         <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
         <button className="btn dark" disabled={adding || !loginEmail(inv.email) || !inv.full_name.trim()} onClick={invite}>{adding ? "…" : "＋ " + t("addPerson")}</button>
         <p className="note">{t("addPersonNote")}</p>
@@ -165,6 +167,8 @@ export function People() {
           <button className="linkbtn" onClick={() => setAdded(null)}>{t("done")}</button>
         </div>
       )}
+      </>)}
+      {part === "settings" && (<>
       <h2>{t("site")}</h2>
       <div className="list">{[...sites].sort((a, b) => Number(!!b.pending) - Number(!!a.pending)).map((s) => <SiteRow key={s.id} s={s} />)}</div>
       <div className="card" style={{ marginTop: 10 }}>
@@ -179,7 +183,59 @@ export function People() {
       <h2>{t("machines")}</h2>
       <p className="sub">{machines.map(mLabel).join(", ")}</p>
       <MachineForm />
+      </>)}
     </>
+  );
+}
+
+/** Everyone in the company, also people who are turned off. Office can change role and language, or turn someone off. */
+function PeopleList() {
+  const { t, me, toast, reload } = useApp();
+  const [all, setAll] = useState<Profile[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [f, setF] = useState<{ role: Role; lang: Profile["lang"]; active: boolean }>({ role: "worker", lang: "fi", active: true });
+  const load = () => sb.from("profiles").select("*").order("full_name").then(({ data }) => setAll((data as Profile[]) ?? []));
+  useEffect(() => { load(); }, []); // eslint-disable-line
+  const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: p.role, lang: p.lang, active: p.active }); };
+  const save = async (p: Profile) => {
+    const { error } = await sb.from("profiles").update(f).eq("id", p.id);
+    toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
+    if (!error) { setOpen(null); load(); reload(); }
+  };
+  if (!all) return <p className="sub">{t("loading")}</p>;
+  const list = [...all].sort((a, b) => Number(b.active) - Number(a.active));
+  return (
+    <div className="list">
+      {list.map((p) => {
+        const self = p.id === me!.id;
+        return (
+          <div key={p.id} className="card" style={{ opacity: p.active ? 1 : 0.55 }}>
+            <button className="row" onClick={() => edit(p)} style={{ all: "unset", display: "flex", gap: 12, alignItems: "center", width: "100%", cursor: "pointer" }}>
+              <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
+              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small></div>
+              <span aria-hidden style={{ opacity: 0.6 }}>{open === p.id ? "▴" : "✎"}</span>
+            </button>
+            {open === p.id && (
+              <div style={{ marginTop: 6 }}>
+                <label className="f" htmlFor={"pr-" + p.id}>{t("role")}</label>
+                <select id={"pr-" + p.id} value={f.role} disabled={self} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
+                <label className="f" htmlFor={"pl-" + p.id}>{t("peLang")}</label>
+                <select id={"pl-" + p.id} value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value as Profile["lang"] })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
+                {!self && (
+                  <label style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
+                    <input type="checkbox" checked={!f.active} onChange={(e) => setF({ ...f, active: !e.target.checked })} style={{ width: 22, height: 22 }} />
+                    <span>{t("peTurnOff")}</span>
+                  </label>
+                )}
+                {!self && !f.active && <p className="note">{t("peOffNote")}</p>}
+                {self && <p className="note">{t("peSelfNote")}</p>}
+                <button className="btn dark" onClick={() => save(p)}>{t("saveBtn")}</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
