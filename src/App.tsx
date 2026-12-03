@@ -10,6 +10,7 @@ import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./page
 import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
 import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
 import { Home, Login, People, Sign } from "./pages/Misc";
+import { PasswordCard } from "./pages/Password";
 import { Bugs } from "./pages/Bugs";
 import { Welcome } from "./pages/Welcome";
 import { Storage, useLowStock } from "./pages/Storage";
@@ -122,6 +123,7 @@ function Shell() {
               </div>
             )}
             <PushCard />
+            <PasswordCard />
             <NavLink className="btn ghost" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} onClick={() => setProfile(false)}>🐞 {t("bugTitle")}</NavLink>
             <button className="btn dark" onClick={() => sb.auth.signOut().then(() => setProfile(false))}>{t("signOut")}</button>
           </div>
