@@ -53,7 +53,12 @@ function Shell() {
     <MenuCtx.Provider value={{ open: () => setMenu(true), count: total }}>
     <div className="app">
       <header className="top">
-        <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none" }}><Logo /></Link>
+        <div className="topl">
+          <button className="mbtn" onClick={() => setMenu(true)} aria-label={t("menu")}>
+            <span /><span /><span /><i className="bl" /><i className="br" />{total > 0 && <em />}
+          </button>
+          <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none" }}><Logo /></Link>
+        </div>
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
