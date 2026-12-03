@@ -9,21 +9,21 @@ import { IssueLink } from "./Hours";
 
 /** Add a machine or tool, or edit one. Operators, mechanics and the office can do both. */
 export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?: () => void; car?: boolean }) {
-  const { t, me, toast, reload } = useApp();
+  const { t, me, toast, reload, people } = useApp();
   const car = m ? isCar(m) : !!carProp;
-  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "" };
+  const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "", driver_id: m?.driver_id ?? "" };
   const [open, setOpen] = useState(!!m);
   const [f, setF] = useState(init);
   const save = async () => {
     const h = +f.hours || 0;
     // Database columns are whole numbers up to about 2 billion; no machine or car gets near 5 million.
     if (h < 0 || h > 5_000_000 || +f.service_every < 0 || +f.service_every > 5_000_000) return toast(t("tooBig"));
-    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null } : {}) };
+    const row = { name: f.name.trim(), type: f.type.trim() || null, serial: f.serial.trim() || null, kind: f.kind, hours: h, service_every: +f.service_every || (car ? 15000 : 500), ...(car ? { inspection_due: f.inspection_due || null, driver_id: f.driver_id || null } : {}) };
     const { error } = m
       ? await sb.from("machines").update(row).eq("id", m.id)
       // code is an internal id now; people see brand + model
       : await sb.from("machines").insert({ ...row, company_id: me!.company_id, last_service_hours: h, code: (car ? "C-" : "M-") + crypto.randomUUID().slice(0, 8).toUpperCase() });
-    toast(error ? t("error") + " (" + (/machines_kind_check|inspection_due/.test(error.message) ? t("carsNotSetUp") : error.message) + ")" : "✓ " + t(m ? "saved2" : "added"));
+    toast(error ? t("error") + " (" + (/machines_kind_check|inspection_due|driver_id/.test(error.message) ? t("carsNotSetUp") : error.message) + ")" : "✓ " + t(m ? "saved2" : "added"));
     if (!error) { if (!m) { setF(init); setOpen(false); } reload(); onDone?.(); }
   };
   const inp = (k: "name" | "type" | "serial" | "hours" | "service_every", label: string, ph = "", num = false) => (
@@ -41,6 +41,11 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
       {inp("service_every", t("serviceEveryKm"), "15000", true)}
       <label className="f" htmlFor="m-insp">{t("inspectionDue")}</label>
       <input type="date" id="m-insp" value={f.inspection_due} onChange={(e) => setF({ ...f, inspection_due: e.target.value })} />
+      <label className="f" htmlFor="m-drv">{t("driver")}</label>
+      <select id="m-drv" value={f.driver_id} onChange={(e) => setF({ ...f, driver_id: e.target.value })}>
+        <option value="">{t("noDriver")}</option>
+        {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+      </select>
       <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t(m ? "saveBtn" : addL)}</button>
       <button className="linkbtn" style={{ marginTop: 8 }} onClick={() => (m ? onDone?.() : setOpen(false))}>{t("cancel")}</button>
     </div>
@@ -65,7 +70,7 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
 export const daysTo = (d?: string | null) => (d ? Math.round((new Date(d + "T12:00:00").getTime() - Date.now()) / 864e5) : null);
 
 export function Machines({ cars }: { cars?: boolean }) {
-  const { t, lang, machines, issues } = useApp();
+  const { t, lang, machines, issues, person } = useApp();
   const list = machines.filter((m) => isCar(m) === !!cars);
   const u = cars ? "km" : "h", warnAt = cars ? 1500 : 60;
   return (
@@ -83,6 +88,7 @@ export function Machines({ cars }: { cars?: boolean }) {
               <div className="grow">
                 <b>{mLabel(m)}</b>{m.serial && <small>{cars ? "" : t("serial") + " "}{m.serial}</small>}<br />
                 <small>{fmt(m.hours, lang)} {u}{left < 0 ? <span style={{ color: "var(--red)" }}> · {t("nextService")} {t("overdue")}</span> : left < warnAt ? ` · 🔧 ${fmt(left, lang)} ${u} ${t("left")}` : ""}</small>
+                {cars && <><br /><small>👤 {person(m.driver_id ?? null)?.full_name ?? t("noDriver")}</small></>}
                 {insp !== null && insp <= 30 && <><br /><small style={{ color: insp < 0 ? "var(--red)" : "var(--warn)" }}>{t("inspection")} {insp < 0 ? t("overdue") : `${insp} ${t("days")}`}</small></>}
               </div>
               <Pill cls={st}>{t(ST_LABEL[st])}</Pill>
@@ -250,6 +256,7 @@ export function MachineDetail() {
           <div style={{ flex: 1 }}><label className="f" htmlFor="mh" style={{ marginTop: 0 }}>{t(car ? "updKm" : "updHours")}</label><input type="number" id="mh" inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
           <button className="btn sm dark" style={{ margin: 0, minHeight: 46 }} onClick={saveHours}>OK</button>
         </div>
+        {car && <p style={{ margin: "12px 0 0" }}>{t("driver")}: <b>{person(m.driver_id ?? null)?.full_name ?? t("noDriver")}</b></p>}
         {car && m.inspection_due && <p style={{ margin: "12px 0 0" }}>{t("inspectionDue")}: <b style={{ color: insp !== null && insp < 0 ? "var(--red)" : insp !== null && insp <= 30 ? "var(--warn)" : "inherit" }}>{new Date(m.inspection_due + "T12:00:00").toLocaleDateString(lang)}</b></p>}
         <button className="btn sm ghost" onClick={serviceDone}>🔧 {t("serviceDone")}</button>
         <p className="note">{m.last_service_date ? `${t("lastService")}: ${new Date(m.last_service_date + "T12:00:00").toLocaleDateString(lang)} · ${fmt(m.last_service_hours, lang)} ${u}` : car ? "" : `${t("serial")} ${m.serial ?? "–"} · ${t("year")} ${m.year ?? "–"}`}</p>
