@@ -71,3 +71,11 @@ Access-rule tests run in plain Postgres: `PGHOST=... PGUSER=postgres supabase/te
 3. Put `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `PUSH_SECRET` in Vercel > Settings > Environment Variables, then redeploy.
 4. Run the SQL line the setup screen shows in Supabase (stores the push address and secret in `private.push_config`).
 5. Everyone taps "Turn on notifications" in Chat. On iPhone the app must be opened from the home-screen icon (iOS 16.4+).
+
+### Problem reports to GitHub (one-time)
+
+Each "Report a problem" from the app opens a GitHub issue labelled `app-report` (and notifies developers' phones), so it can be picked up and fixed.
+
+1. Run `supabase/migrations/0011_bug_alerts.sql` (after 0009). The setup page has it as "Problem reports to Claude".
+2. On GitHub, make a fine-grained token: Settings > Developer settings > Fine-grained tokens > Generate. Repository access: only `purkupro-ai`. Permissions: Issues, Read and write.
+3. In Vercel, add it as the environment variable `GITHUB_TOKEN`, then redeploy.
