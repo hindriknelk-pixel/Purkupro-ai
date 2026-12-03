@@ -1,5 +1,5 @@
 // Office adds a person from the app: makes the login (with a starting password)
-// and the profile in one step. Only an active office (boss) user may call it.
+// and the profile in one step. Only an active office (boss) user or a developer may call it.
 // Settings (Vercel > Project > Settings > Environment Variables):
 //   SUPABASE_SERVICE_ROLE_KEY  the Supabase secret key (server only, never in the app)
 //   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  already set for the app
@@ -18,15 +18,19 @@ export default async function handler(req, res) {
   if (!url || !anon || !svc) return res.status(503).json({ error: "notSetUp" });
   const token = (req.headers.authorization || "").replace(/^Bearer /i, "");
   if (!token) return res.status(401).json({ error: "signIn" });
-  const admin = { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" };
+  // New Supabase secret keys (sb_secret_...) go only in the apikey header; old
+  // service_role keys are JWTs and also go in Authorization.
+  const admin = { apikey: svc, "Content-Type": "application/json", ...(svc.startsWith("eyJ") ? { Authorization: `Bearer ${svc}` } : {}) };
 
   // Who is asking, and are they office?
   const me = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } });
   if (!me.ok) return res.status(401).json({ error: "signIn" });
   const { id: callerId } = await me.json();
-  const pr = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=company_id,role,active`, { headers: admin });
-  const caller = pr.ok ? (await pr.json())[0] : null;
-  if (!caller || !caller.active || caller.role !== "boss") return res.status(403).json({ error: "officeOnly" });
+  const pr = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(callerId)}&select=company_id,role,active,is_dev`, { headers: admin });
+  if (!pr.ok) return res.status(500).json({ error: "serverKey", detail: (await pr.text()).slice(0, 200) });
+  const caller = (await pr.json())[0];
+  // Office, or a developer whatever role they are trying out.
+  if (!caller || !caller.active || (caller.role !== "boss" && !caller.is_dev)) return res.status(403).json({ error: "officeOnly" });
 
   const m = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
   const full_name = String(m.full_name || "").trim().slice(0, 80);
