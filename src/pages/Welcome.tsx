@@ -63,7 +63,7 @@ export function Welcome() {
           {step(2, t("welStep2"), (
             <>
               <p style={{ margin: 0 }}>{t("welSignIn")}</p>
-              {email && <p style={{ margin: "8px 0 0" }}>{t("email")}: <b>{email}</b></p>}
+              {email && <p style={{ margin: "8px 0 0" }}>{t(email.includes("@") ? "email" : "emailOrPhone")}: <b>{email}</b></p>}
               <p className="note">{t("welPw")}</p>
             </>
           ))}

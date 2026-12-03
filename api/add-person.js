@@ -9,6 +9,17 @@ const ROLES = ["laborer", "worker", "mechanic", "boss"];
 const LANGS = ["fi", "et", "en", "ru"];
 // No look-alike letters (0/O, 1/l/I), so it's easy to type from a message.
 const ABC = "abcdefghjkmnpqrstuvwxyz23456789";
+// Same rules as src/lib/login.ts: a phone number becomes a hidden placeholder email.
+const PHONE_DOMAIN = "tel.purkupro.fi";
+function loginEmail(input) {
+  const raw = String(input || "").trim();
+  const v = raw.toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v;
+  if (!raw || /[^\d\s()+\-.]/.test(raw)) return null;
+  let d = raw.replace(/\D/g, "");
+  if (raw.startsWith("+")) { /* international */ } else if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "358" + d.slice(1);
+  return d.length >= 8 && d.length <= 15 ? `${d}@${PHONE_DOMAIN}` : null;
+}
 const makePassword = () => "Pp-" + Array.from({ length: 10 }, () => ABC[randomInt(ABC.length)]).join("");
 
 export default async function handler(req, res) {
@@ -38,9 +49,9 @@ export default async function handler(req, res) {
 
   const m = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
   const full_name = String(m.full_name || "").trim().slice(0, 80);
-  const email = String(m.email || "").trim().toLowerCase();
+  const email = loginEmail(m.login ?? m.email);
   const role = ROLES.includes(m.role) ? m.role : null, lang = LANGS.includes(m.lang) ? m.lang : null;
-  if (!full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !role || !lang) return res.status(400).json({ error: "bad" });
+  if (!full_name || !email || !role || !lang) return res.status(400).json({ error: "bad" });
 
   const password = makePassword();
   const cu = await fetch(`${url}/auth/v1/admin/users`, { method: "POST", headers: admin, body: JSON.stringify({ email, password, email_confirm: true }) });
