@@ -427,13 +427,16 @@ export function Sites() {
 
 /** One site in settings: shows its client, or "client missing" for a site a worker typed in. Office can edit it. */
 function SiteRow({ s }: { s: Site }) {
-  const { t, toast, reload } = useApp();
+  const { t, me, toast, reload } = useApp();
+  // Office and developers edit any site; others only their own or one still missing its client.
+  const canEdit = me!.role === "boss" || !!me!.is_dev || s.created_by === me!.id || !!s.pending;
   const [f, setF] = useState<null | { name: string; client_name: string; client_email: string; sign_period: string }>(null);
   const save = async () => {
     if (!f) return;
-    const { error } = await sb.from("sites").update({ name: f.name.trim(), client_name: f.client_name.trim() || null, client_email: f.client_email.trim() || null, sign_period: f.sign_period, pending: false }).eq("id", s.id);
-    toast(error ? t("error") + " " + error.message : "✓ " + t("saved2"));
-    if (!error) { setF(null); reload(); }
+    const { data, error } = await sb.from("sites").update({ name: f.name.trim(), client_name: f.client_name.trim() || null, client_email: f.client_email.trim() || null, sign_period: f.sign_period, pending: false }).eq("id", s.id).select("id");
+    const err = error?.message ?? (data?.length ? "" : t("siteNotYours"));
+    toast(err ? t("error") + " " + err : "✓ " + t("saved2"));
+    if (!err) { setF(null); reload(); }
   };
   const field = (k: "name" | "client_name" | "client_email", label: string) => (
     <><label className="f" htmlFor={`se-${k}-${s.id}`}>{label}</label><input type="text" id={`se-${k}-${s.id}`} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} /></>
@@ -456,7 +459,7 @@ function SiteRow({ s }: { s: Site }) {
         <b>{s.name}</b>
         <small>{s.pending ? <span style={{ color: "var(--red)", fontWeight: 700 }}>{t("clientMissing")}</span> : s.client_name || "PurkuPro"} {s.client_email ? "· " + s.client_email : ""} · {t(s.sign_period === "half" ? "per_half" : "per_month")}</small>
       </div>
-      <button className="btn ghost" style={{ width: "auto", marginTop: 0 }} onClick={() => setF({ name: s.name, client_name: s.client_name ?? "", client_email: s.client_email ?? "", sign_period: s.sign_period })}>✎ {t("editSite")}</button>
+      {canEdit && <button className="btn ghost" style={{ width: "auto", marginTop: 0 }} onClick={() => setF({ name: s.name, client_name: s.client_name ?? "", client_email: s.client_email ?? "", sign_period: s.sign_period })}>✎ {t("editSite")}</button>}
     </div>
   );
 }
