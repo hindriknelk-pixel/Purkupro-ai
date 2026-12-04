@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Back, Icon, machineStatus, Photo, Pill, ST_LABEL } from "../components";
 import { useApp } from "../store";
-import { fn, sb, uploadPhoto } from "../lib/supabase";
+import { sb, uploadPhoto } from "../lib/supabase";
 import { blobToBase64, fmt, shrink } from "../lib/util";
 import { isCar, mLabel, type AiMsg, type Issue, type Machine, type Note, type Profile } from "../lib/types";
 
@@ -249,11 +249,18 @@ export function MachineDetail() {
     setBusy(true);
     setChat((c) => [...c, { id: "tmp", machine_id: m.id, author_id: me!.id, role: "user", content: q.trim(), created_at: new Date().toISOString() }]);
     try {
-      await fn("ai-assistant", { machine_id: m.id, question: q.trim(), lang, ...(img ? { image_base64: await blobToBase64(img.blob), image_type: "image/jpeg" } : {}) });
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+        body: JSON.stringify({ machine_id: m.id, question: q.trim(), lang, ...(img ? { image_base64: await blobToBase64(img.blob), image_type: "image/jpeg" } : {}) }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error === "aiNotSetUp" || j.error === "aiKey" ? t("aiNotSetUp") : j.error === "aiCredit" ? t("aiCredit") : j.error === "aiBusy" ? t("aiBusy") : t("aiErr"));
       setQ("");
       setImg(null);
-    } catch {
-      toast(t("aiErr"));
+    } catch (e) {
+      toast(e instanceof Error && e.message ? e.message : t("aiErr"));
     }
     load();
     setBusy(false);
