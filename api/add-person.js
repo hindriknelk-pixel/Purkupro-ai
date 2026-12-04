@@ -70,5 +70,11 @@ export default async function handler(req, res) {
     await fetch(`${url}/auth/v1/admin/users/${uid}`, { method: "DELETE", headers: admin }); // undo the login
     return res.status(500).json({ error: "profile", detail: (await ins.text()).slice(0, 200) });
   }
+  // Contact info for the People page (columns from 0016_contacts.sql; skipped quietly if not there yet).
+  const isPhone = email.endsWith("@tel.purkupro.fi");
+  await fetch(`${url}/rest/v1/profiles?id=eq.${uid}`, {
+    method: "PATCH", headers: { ...admin, Prefer: "return=minimal" },
+    body: JSON.stringify(isPhone ? { phone: "+" + email.split("@")[0] } : { email }),
+  }).catch(() => {});
   return res.status(200).json({ id: uid, email, password });
 }

@@ -10,7 +10,7 @@ import { usesMachines, type Role } from "./lib/types";
 import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./pages/Hours";
 import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
 import { ChatList, ChatRoom, NewRoom, useRooms } from "./pages/Chat";
-import { Home, Login, People, Sign } from "./pages/Misc";
+import { Contacts, Home, Login, People, Sign } from "./pages/Misc";
 import { PasswordCard } from "./pages/Password";
 import { Bugs } from "./pages/Bugs";
 import { Welcome } from "./pages/Welcome";
@@ -20,8 +20,8 @@ import { usePendingVacations, VacationPage } from "./pages/Vacation";
 
 const TABS = {
   laborer: ["home", "today", "month", "sheets", "chat", "vacation"],
-  worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage", "vacation"],
-  mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage", "vacation"],
+  worker: ["home", "today", "month", "sheets", "chat", "machines", "cars", "storage", "vacation", "people"],
+  mechanic: ["home", "today", "month", "chat", "issues", "machines", "cars", "storage", "vacation", "people"],
   boss: ["overview", "sheets", "chat", "vacation", "issues", "machines", "cars", "storage", "people"],
 } as const;
 const PATH: Record<string, string> = { home: "/", today: "/today", month: "/month", sheets: "/sheets", chat: "/chat", machines: "/machines", issues: "/issues", storage: "/storage", cars: "/cars", vacation: "/vacation", people: "/people", overview: "/" };
@@ -104,7 +104,7 @@ function Shell() {
           <Route path="/vacation" element={<VacationPage />} />
           <Route path="/bugs" element={<Bugs />} />
           <Route path="/push-setup" element={me!.is_dev ? <PushSetup /> : <Navigate to="/" />} />
-          <Route path="/people" element={me!.role === "boss" ? <People part="people" /> : <Navigate to="/" />} />
+          <Route path="/people" element={me!.role === "boss" ? <People part="people" /> : me!.role !== "laborer" ? <Contacts /> : <Navigate to="/" />} />
           <Route path="/settings" element={me!.role === "boss" ? <People /> : <Navigate to="/" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
