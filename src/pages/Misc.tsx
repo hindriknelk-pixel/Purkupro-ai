@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ClientPaper, Icon, Logo, SignaturePad } from "../components";
+import { ClientPaper, Icon, Logo, SignaturePad, Wrench } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
 import { LANGS, type Lang } from "../lib/strings";
 import { translator } from "../lib/i18n";
-import { mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
+import { AI_ON, mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
@@ -32,11 +32,20 @@ export function Home() {
         <div className="hi"><b>{t("hello")}, {me!.full_name.split(" ")[0]}</b><small>{dname(today(), lang, { weekday: "long", day: "numeric", month: "long" })}</small></div>
       </div>
       <div className="stripe" style={{ margin: "0 -16px" }} />
+      <div className="devnote">
+        <Link className="wi" to="/bugs?from=%2F" aria-label={t("bugTitle")}><Wrench size={22} /></Link>
+        <div>
+          <p>{t("inDevNote")}</p>
+          {mach && <p>{t("addMachineNote")}</p>}
+        </div>
+      </div>
       {logged !== null && <div className={"status " + (logged ? "ok" : "bad")}>{logged ? "✓" : "!"} {logged ? t("logged") : t("notLogged")}</div>}
       <div className="tiles">
         <Link className="tile y" to="/today"><Icon name="today" /><b>{t("quickLog")}</b></Link>
         {mach && <Link className="tile k" to="/report"><Icon name="issues" /><b>{t("quickIssue")}</b></Link>}
-        {mach && <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>}
+        {mach && (AI_ON
+          ? <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>
+          : <div className="tile wide off" aria-disabled="true"><Icon name="ai" /><div><b>{t("quickAI")}</b><small>{t("inDev")}</small></div></div>)}
       </div>
       {company && (<><h2>{t("chat")}</h2><div className="list"><RoomRowLink r={company} /></div></>)}
       {mach && (<>

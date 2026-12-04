@@ -229,3 +229,16 @@ export const machineStatus = (issues: Issue[], mid: string) => {
   return open.length ? "issue" : "ok";
 };
 export const ST_LABEL: Record<string, string> = { ok: "st_ok", issue: "st_issue", repair: "st_repair", stop: "st_stop" };
+
+/** Adjustable wrench: the "report a problem" button in the header and the hint on the home page. */
+export function Wrench({ size = 18 }: { size?: number }) {
+  // Classic adjustable wrench: open jaw, worm-screw window, long handle with a hanging hole.
+  return (
+    <svg width={size} height={size} viewBox="3 3 42 42" aria-hidden="true">
+      <g transform="rotate(-38 24 24)" fill="currentColor">
+        <path fillRule="evenodd" d="M16 20.6 14 16 5.5 15.8 4 20 10 21.6 10 25 4.2 26.2 6.2 30.6 14.6 30.4 16.4 27.4 41.5 26.8a3.4 3.4 0 0 0 0-6.8Z M41.3 22a1.4 1.4 0 1 0 .01 0Z M11.6 22.1h3.2v4h-3.2Z" />
+        <path d="M11.6 23.4h3.2M11.6 24.8h3.2" stroke="currentColor" strokeWidth=".8" />
+      </g>
+    </svg>
+  );
+}

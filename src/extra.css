@@ -60,3 +60,20 @@ main{padding-bottom:40px}
 .mbtn i.bl{left:2px}.mbtn i.br{right:2px}
 .mbtn em{position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--red,#e5484d);box-shadow:0 0 0 2px #111}
 .mbtn:active{transform:translateY(1px)}
+
+/* Report-a-problem wrench next to the header logo (same plate as the menu button). */
+.wbtn{flex:none;width:30px;height:30px;border:1px solid rgba(242,226,52,.45);border-radius:3px;background:#1a1a1a;color:var(--y);display:grid;place-items:center;margin-left:4px}
+.wbtn:active{background:#2a2a2a}
+/* "App is in development" hint on the home page. */
+.devnote{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line);border-left:4px solid var(--y);color:inherit;text-decoration:none;font-size:14px;line-height:1.35}
+.devnote p{margin:0}.devnote p+p{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.devnote .wi{flex:none;margin-top:2px;width:28px;height:28px;border-radius:3px;background:#1a1a1a;color:var(--y);display:grid;place-items:center}
+/* Header room for the wrench: a compact language picker (just "ET"), same tap target height. */
+.top .lang{-webkit-appearance:none;appearance:none;width:40px;padding:7px 0;text-align:center;text-align-last:center}
+.top .topr{gap:6px}
+@media (max-width:389px){.top .logo b{font-size:15px;letter-spacing:.04em;padding-right:16px}.top .logo img{width:36px;height:36px}.top{padding-left:12px;padding-right:12px}}
+
+/* Features that are not switched on yet: greyed, not tappable, small "in development" label. */
+.tile.off{opacity:.55;cursor:default;pointer-events:none}
+.tile.off small{display:block;margin-top:2px;font:600 12px/1.2 Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+h2 .indev{margin-left:8px;font:600 11px/1 Archivo,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 8px;vertical-align:middle}
