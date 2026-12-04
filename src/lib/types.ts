@@ -7,7 +7,7 @@ export type Company = { id: string; name: string; business_id: string | null; ad
 export type Profile = { id: string; company_id: string; full_name: string; role: Role; lang: "fi" | "et" | "en" | "ru"; active: boolean; is_dev?: boolean; last_seen?: string | null; first_seen?: string | null; phone?: string | null; email?: string | null; shown_role?: Role | null };
 /** The role colleagues see. A developer's real role changes when they try the app as another role. */
 export const pubRole = (p: Profile): Role => p.shown_role ?? p.role;
-export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean; pending?: boolean };
+export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean; pending?: boolean; created_by?: string | null };
 /** Own work (e.g. Halli): no client and not waiting for the office to fill one in. */
 export const isOwn = (s?: Site | null) => !!s && !s.client_name && !s.pending;
 export type Machine = { id: string; code: string; name: string; kind: "excav" | "loader" | "robot" | "tool" | "car"; type: string | null; serial: string | null; year: number | null; hours: number; service_every: number; last_service_hours: number; active: boolean; inspection_due?: string | null; last_service_date?: string | null; driver_id?: string | null; created_by?: string | null; vin?: string | null; user_ids?: string[] };
