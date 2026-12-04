@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ClientPaper, Icon, Logo, SignaturePad, Wrench } from "../components";
 import { useApp } from "../store";
@@ -11,6 +11,7 @@ import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
 import { loginEmail, showLogin } from "../lib/login";
+import { savePdf, sheetPdfName } from "../lib/pdf";
 
 // ---------- Home ----------
 export function Home() {
@@ -339,6 +340,15 @@ export function Sign() {
   const [name, setName] = useState("");
   const [png, setPng] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const pdf = async () => {
+    const el = paperRef.current?.querySelector(".paper") as HTMLElement | null;
+    if (!el || !s) return;
+    setPdfBusy(true);
+    try { await savePdf(el, sheetPdfName(s.worker, s.period_start, s.period_end), s.signature_hash ? "Kuittauksen tunniste / Signature ID: " + s.signature_hash : undefined); } catch { alert(t("pdfFail")); }
+    setPdfBusy(false);
+  };
   useEffect(() => {
     fn<SheetView>("sign-sheet", undefined, "GET", `?token=${encodeURIComponent(token!)}`).then((v) => (v?.company ? setS(v) : setBad(true))).catch(() => setBad(true));
   }, [token]);
@@ -367,7 +377,8 @@ export function Sign() {
             ) : (
               <><h1>{t("signH")}</h1><p className="sub">{s.company.name} · {perLbl(s.period_start, s.period_end)}</p></>
             )}
-            <ClientPaper company={s.company} site={s.site} client={s.client} worker={s.worker} s={s} />
+            <div ref={paperRef}><ClientPaper company={s.company} site={s.site} client={s.client} worker={s.worker} s={s} /></div>
+            {s.status === "signed" && <button className="btn dark" disabled={pdfBusy} onClick={pdf}>⬇ {pdfBusy ? "…" : t("pdfSave")}</button>}
             {s.status !== "signed" && (
               <div className="card" style={{ marginTop: 14 }}>
                 <label className="f" htmlFor="c-name" style={{ marginTop: 0 }}>{t("yourName")}</label>
