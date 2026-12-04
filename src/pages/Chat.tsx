@@ -155,7 +155,8 @@ export function ChatRoom() {
       sb.removeChannel(ch);
     };
   }, [id]); // eslint-disable-line
-  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
+  // The message bar is sticky, so it always counts as "in view"; scroll the page itself to the newest message.
+  useEffect(() => { requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight })); }, [msgs.length]);
 
   const send = async () => {
     if (!text.trim() && !img) return;
