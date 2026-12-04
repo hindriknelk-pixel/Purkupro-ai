@@ -17,3 +17,6 @@ export type Note = { id: string; machine_id: string; author_id: string; text: st
 export type AiMsg = { id: string; machine_id: string; author_id: string | null; role: "user" | "assistant"; content: string; created_at: string };
 export type Room = { id: string; kind: "company" | "site"; site_id: string | null; name: string | null; created_by: string | null; created_at: string };
 export type ChatMsg = { id: string; room_id: string; author_id: string; text: string | null; photo_path: string | null; created_at: string; queued?: boolean };
+
+/** The AI repair assistant is switched off until its key is set up; flip to true when it goes live. */
+export const AI_ON = false;
