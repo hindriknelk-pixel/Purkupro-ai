@@ -5,7 +5,7 @@ import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
-import { isOwn, mLabel, usesMachines, type Entry, type Sheet } from "../lib/types";
+import { isOwn, mLabel, pubRole, usesMachines, type Entry, type Sheet } from "../lib/types";
 
 /** A person's day entries for one month, with offline cache and queued days merged in. */
 export function useEntries(userId: string | null | undefined, ym: string) {
@@ -402,7 +402,7 @@ export function Overview() {
         {R.map((r) => (
           <button key={r.w.id} className="card row" style={{ display: "block" }} onClick={() => nav(`/overview/${r.w.id}/${ym}`)}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b>{r.w.full_name}</b><span style={{ whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(r.paid, lang)} / {fmt(r.cl, lang)} h</span></div>
-            <small>{r.n} {t("days")} · {t("role_" + r.w.role)}</small>
+            <small>{r.n} {t("days")} · {t("role_" + pubRole(r.w))}</small>
             <div className="bar"><i style={{ width: `${(r.paid / mx) * 100}%` }} /></div>
             <div className="bar"><i className="c" style={{ width: `${(r.cl / mx) * 100}%` }} /></div>
             <div className="flags">
