@@ -198,16 +198,76 @@ export function People({ part = "settings" }: { part?: "people" | "settings" }) 
 }
 
 /** Everyone in the company, also people who are turned off. Office can change role and language, or turn someone off. */
+// ---------- Contact links (phone, WhatsApp, email) ----------
+function ContactLinks({ p }: { p: Profile }) {
+  const { t } = useApp();
+  const digits = (p.phone || "").replace(/\D/g, "");
+  if (!p.phone && !p.email) return <small className="note" style={{ display: "block", marginTop: 6 }}>{t("coNone")}</small>;
+  return (
+    <div className="clinks">
+      {p.phone && <a href={"tel:" + p.phone.replace(/[^\d+]/g, "")}>📞 {p.phone}</a>}
+      {digits.length >= 8 && <a href={"https://wa.me/" + digits} target="_blank" rel="noreferrer">💬 WhatsApp</a>}
+      {p.email && <a href={"mailto:" + p.email}>✉️ {p.email}</a>}
+    </div>
+  );
+}
+
+function ContactEdit({ p, done }: { p: Profile; done: () => void }) {
+  const { t, toast, reload } = useApp();
+  const [c, setC] = useState({ phone: p.phone || "", email: p.email || "" });
+  const save = async () => {
+    const { error } = await sb.from("profiles").update({ phone: c.phone.trim() || null, email: c.email.trim() || null }).eq("id", p.id);
+    toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
+    if (!error) { reload(); done(); }
+  };
+  return (
+    <div style={{ marginTop: 6 }}>
+      <label className="f" htmlFor={"cp-" + p.id}>{t("coPhone")}</label>
+      <input type="tel" id={"cp-" + p.id} value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} placeholder="+358 40 123 4567" />
+      <label className="f" htmlFor={"ce-" + p.id}>{t("coEmail")}</label>
+      <input type="email" id={"ce-" + p.id} value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} />
+      <button className="btn dark" onClick={save}>{t("saveBtn")}</button>
+    </div>
+  );
+}
+
+/** People page for operators and mechanics: everyone's contact info, read-only except your own. */
+export function Contacts() {
+  const { t, me, people } = useApp();
+  const [edit, setEdit] = useState(false);
+  return (
+    <>
+      <h1>{t("people")}</h1>
+      <p className="sub">{t("coSub")}</p>
+      <div className="list">
+        {people.filter((p) => p.active).map((p) => {
+          const self = p.id === me!.id;
+          return (
+            <div key={p.id} className="card">
+              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
+                <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small style={{ display: "block" }}>{t("role_" + p.role)}</small></div>
+                {self && <button className="linkbtn" style={{ flex: "none" }} aria-label={t("coMine")} onClick={() => setEdit(!edit)}>{edit ? "▴" : "✎"}</button>}
+              </div>
+              {self && edit ? <ContactEdit p={p} done={() => setEdit(false)} /> : <ContactLinks p={p} />}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function PeopleList() {
   const { t, me, toast, reload, people } = useApp();
   const [all, setAll] = useState<Profile[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const [f, setF] = useState<{ role: Role; lang: Profile["lang"]; active: boolean }>({ role: "worker", lang: "fi", active: true });
+  const [f, setF] = useState<{ role: Role; lang: Profile["lang"]; active: boolean; phone: string; email: string }>({ role: "worker", lang: "fi", active: true, phone: "", email: "" });
   const load = () => sb.from("profiles").select("*").order("full_name").then(({ data }) => setAll((data as Profile[]) ?? []));
   useEffect(() => { load(); }, [people]); // eslint-disable-line -- reload after Add person or an edit
-  const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: p.role, lang: p.lang, active: p.active }); };
+  const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: p.role, lang: p.lang, active: p.active, phone: p.phone || "", email: p.email || "" }); };
   const save = async (p: Profile) => {
-    const { error } = await sb.from("profiles").update(f).eq("id", p.id);
+    const { error } = await sb.from("profiles").update({ ...f, phone: f.phone.trim() || null, email: f.email.trim() || null }).eq("id", p.id);
     toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
     if (!error) { setOpen(null); load(); reload(); }
   };
@@ -230,8 +290,13 @@ function PeopleList() {
               <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
               <span aria-hidden style={{ opacity: 0.6 }}>{open === p.id ? "▴" : "✎"}</span>
             </button>
+            {open !== p.id && <ContactLinks p={p} />}
             {open === p.id && (
               <div style={{ marginTop: 6 }}>
+                <label className="f" htmlFor={"pp-" + p.id}>{t("coPhone")}</label>
+                <input type="tel" id={"pp-" + p.id} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+358 40 123 4567" />
+                <label className="f" htmlFor={"pe-" + p.id}>{t("coEmail")}</label>
+                <input type="email" id={"pe-" + p.id} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
                 <label className="f" htmlFor={"pr-" + p.id}>{t("role")}</label>
                 <select id={"pr-" + p.id} value={f.role} disabled={self} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
                 <label className="f" htmlFor={"pl-" + p.id}>{t("peLang")}</label>
