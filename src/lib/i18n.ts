@@ -26,7 +26,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     siteName: "Site address", clientName: "Client company", clientEmail: "Client email", signPeriod: "Client signs", per_half: "Twice a month", per_month: "At month end",
     addMachine: "Add machine", code: "Code", name: "Name", kindL: "Kind", typeL: "Type", saveBtn: "Save", added: "Added", settings: "Settings",
     offline: "No signal. Saved on the phone, sends when the signal is back.", queued: "waiting to send", error: "Something went wrong. Try again.",
-    emailFallback: "Email is not set up yet. Send this link to the client yourself:", sentToClient: "Sent to the client", sending: "Sending…",
+    sendNoDays: "No logged days on this site in this period.", sendNoClient: "This site has no client yet. Ask the office to add one.", sendSigned: "This sheet is already signed.", shareLink: "Send the link", emailFallback: "Automatic email is not set up yet. The sheet is ready: send this link to the client yourself (WhatsApp or email) so they can sign it:", sentToClient: "Sent to the client", sending: "Sending…",
     signLinkInvalid: "This link is not valid. Ask PurkuPro for a new one.", myLanguage: "My language", clientPeriod: "Period",
   },
   fi: {
@@ -52,7 +52,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     siteName: "Työmaan osoite", clientName: "Tilaaja", clientEmail: "Tilaajan sähköposti", signPeriod: "Tilaaja kuittaa", per_half: "Kahdesti kuussa", per_month: "Kuun lopussa",
     addMachine: "Lisää kone", code: "Tunnus", name: "Nimi", kindL: "Laji", typeL: "Tyyppi", saveBtn: "Tallenna", added: "Lisätty", settings: "Asetukset",
     offline: "Ei verkkoa. Tallennettu puhelimeen, lähtee kun verkko palaa.", queued: "odottaa lähetystä", error: "Jokin meni vikaan. Yritä uudelleen.",
-    emailFallback: "Sähköpostia ei ole vielä otettu käyttöön. Lähetä tämä linkki tilaajalle itse:", sentToClient: "Lähetetty tilaajalle", sending: "Lähetetään…",
+    sendNoDays: "Tällä työmaalla ei ole kirjattuja päiviä tällä jaksolla.", sendNoClient: "Työmaalla ei ole vielä tilaajaa. Pyydä toimistoa lisäämään se.", sendSigned: "Tämä lappu on jo kuitattu.", shareLink: "Lähetä linkki", emailFallback: "Automaattista sähköpostia ei ole vielä otettu käyttöön. Lappu on valmis: lähetä tämä linkki tilaajalle itse (WhatsApp tai sähköposti), niin hän voi kuitata sen:", sentToClient: "Lähetetty tilaajalle", sending: "Lähetetään…",
     signLinkInvalid: "Linkki ei ole voimassa. Pyydä PurkuProlta uusi.", myLanguage: "Oma kieli", clientPeriod: "Jakso",
   },
   et: {
@@ -78,7 +78,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     siteName: "Objekti aadress", clientName: "Tellija", clientEmail: "Tellija e-post", signPeriod: "Tellija kinnitab", per_half: "Kaks korda kuus", per_month: "Kuu lõpus",
     addMachine: "Lisa masin", code: "Kood", name: "Nimi", kindL: "Liik", typeL: "Tüüp", saveBtn: "Salvesta", added: "Lisatud", settings: "Seaded",
     offline: "Võrku pole. Salvestatud telefoni, saadetakse kui võrk tuleb tagasi.", queued: "ootab saatmist", error: "Midagi läks valesti. Proovi uuesti.",
-    emailFallback: "E-post pole veel seadistatud. Saada see link tellijale ise:", sentToClient: "Saadetud tellijale", sending: "Saadan…",
+    sendNoDays: "Sellel objektil pole selles perioodis sisestatud päevi.", sendNoClient: "Objektil pole veel tellijat. Palu kontoril see lisada.", sendSigned: "See leht on juba kinnitatud.", shareLink: "Saada link", emailFallback: "Automaatne e-post pole veel seadistatud. Leht on valmis – saada see link tellijale ise (WhatsApp või e-post), ta saab selle kaudu tunnid kinnitada:", sentToClient: "Saadetud tellijale", sending: "Saadan…",
     signLinkInvalid: "See link ei kehti. Küsi PurkuProlt uus.", myLanguage: "Minu keel", clientPeriod: "Periood",
   },
   ru: {
@@ -104,7 +104,7 @@ const EXTRA: Record<Lang, Record<string, string>> = {
     siteName: "Адрес объекта", clientName: "Заказчик", clientEmail: "Почта заказчика", signPeriod: "Заказчик подписывает", per_half: "Два раза в месяц", per_month: "В конце месяца",
     addMachine: "Добавить технику", code: "Код", name: "Название", kindL: "Вид", typeL: "Тип", saveBtn: "Сохранить", added: "Добавлено", settings: "Настройки",
     offline: "Нет сети. Сохранено в телефоне, отправится когда появится сеть.", queued: "ждёт отправки", error: "Что-то пошло не так. Попробуйте ещё раз.",
-    emailFallback: "Почта ещё не настроена. Отправьте эту ссылку заказчику сами:", sentToClient: "Отправлено заказчику", sending: "Отправка…",
+    sendNoDays: "На этом объекте нет записанных дней за этот период.", sendNoClient: "У объекта ещё нет заказчика. Попросите офис добавить его.", sendSigned: "Этот лист уже подписан.", shareLink: "Отправить ссылку", emailFallback: "Автоматическая почта ещё не настроена. Лист готов: отправьте эту ссылку заказчику сами (WhatsApp или почта), чтобы он подписал:", sentToClient: "Отправлено заказчику", sending: "Отправка…",
     signLinkInvalid: "Ссылка недействительна. Попросите у PurkuPro новую.", myLanguage: "Мой язык", clientPeriod: "Период",
   },
 };
