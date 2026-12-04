@@ -4,6 +4,7 @@ import { Icon, Logo, MenuCtx } from "./components";
 import { useApp } from "./store";
 import { sb } from "./lib/supabase";
 import { initials } from "./lib/util";
+import { Wrench } from "./components";
 import { LANGS, type Lang } from "./lib/strings";
 import { usesMachines, type Role } from "./lib/types";
 import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./pages/Hours";
@@ -65,7 +66,8 @@ function Shell() {
           <button className="mbtn" onClick={() => setMenu(true)} aria-label={t("menu")}>
             <span /><span /><span /><i className="bl" /><i className="br" />{total > 0 && <em />}
           </button>
-          <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none" }}><Logo /></Link>
+          <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none", flex: "none" }}><Logo /></Link>
+          <Link className="wbtn" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} aria-label={t("bugTitle")} title={t("bugTitle")}><Wrench /></Link>
         </div>
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
