@@ -320,10 +320,18 @@ export function SheetDetail() {
       refresh();
       if (r.emailed) toast("✓ " + t("sentToClient"));
       else setLink(r.link);
-    } catch {
-      toast(t("error"));
+    } catch (e) {
+      const c = (e as { code?: string }).code;
+      toast(c === "noDays" ? t("sendNoDays") : c === "noClient" ? t("sendNoClient") : c === "alreadySigned" ? t("sendSigned") : c === "notSetUp" ? t("addNotSetUp") : t("error") + (c ? " (" + c + ")" : ""));
     }
     setBusy(false);
+  };
+  const shareLink = async () => {
+    const text = `Tuntilappu ${s.name}: ${link}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(link); toast("✓ " + t("copied")); }
+    } catch { /* closed */ }
   };
   return (
     <>
@@ -341,6 +349,7 @@ export function SheetDetail() {
         <div className="card" style={{ marginTop: 12 }}>
           <p style={{ marginTop: 0 }}>{t("emailFallback")}</p>
           <p className="hash">{link}</p>
+          <button className="btn dark" onClick={shareLink}>📲 {t("shareLink")}</button>
         </div>
       )}
     </>

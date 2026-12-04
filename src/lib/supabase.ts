@@ -8,9 +8,13 @@ export const sb = createClient(url || "http://localhost:54321", key || "missing"
 });
 
 /** Call one of our edge functions. Works without login too (client signing page). */
+const VERCEL_FNS = new Set(["send-sheet", "sign-sheet"]);
+
 export async function fn<T = unknown>(name: string, body?: unknown, method: "POST" | "GET" = "POST", query = ""): Promise<T> {
   const { data: s } = await sb.auth.getSession();
-  const r = await fetch(`${url}/functions/v1/${name}${query}`, {
+  // These run as Vercel routes (/api/...); the rest are Supabase edge functions.
+  const target = VERCEL_FNS.has(name) ? `/api/${name}${query}` : `${url}/functions/v1/${name}${query}`;
+  const r = await fetch(target, {
     method,
     headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${s.session?.access_token ?? key}` },
     body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
