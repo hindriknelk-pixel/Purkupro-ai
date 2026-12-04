@@ -19,4 +19,4 @@ export type Room = { id: string; kind: "company" | "site"; site_id: string | nul
 export type ChatMsg = { id: string; room_id: string; author_id: string; text: string | null; photo_path: string | null; created_at: string; queued?: boolean };
 
 /** The AI repair assistant is switched off until its key is set up; flip to true when it goes live. */
-export const AI_ON = false;
+export const AI_ON = true;
