@@ -35,7 +35,6 @@ export function useEntries(userId: string | null | undefined, ym: string) {
 // Last month is one tap back with the month arrows.
 const defaultMonth = () => ymOf(today());
 // The office does payroll in the first week, so its overview opens on last month then.
-const payrollMonth = () => (new Date().getDate() <= 7 ? ymAdd(ymOf(today()), -1) : ymOf(today()));
 
 // ---------- Today ----------
 export function Today() {
@@ -359,7 +358,7 @@ export function SheetDetail() {
 // ---------- Office overview ----------
 export function Overview() {
   const { t, lang, me, people, sites, issues, site, person } = useApp();
-  const [ym, setYm] = useState(payrollMonth);
+  const [ym, setYm] = useState(() => ymOf(today()));
   const { entries } = useEntries(null, ym);
   const { sheets } = useSheets(null);
   const [subs, setSubs] = useState<string[]>([]);
@@ -367,7 +366,9 @@ export function Overview() {
   useEffect(() => {
     sb.from("month_submissions").select("user_id").eq("month", `${ym}-01`).then(({ data }) => setSubs(data?.map((d) => d.user_id) ?? []));
   }, [ym]);
-  const W = people.filter((p) => p.role !== "boss");
+  // Everyone who logs hours: not office, but anyone with entries this month (a developer may be trying the office view).
+  const W = people.filter((p) => pubRole(p) !== "boss" || entries.some((e) => e.user_id === p.id));
+  const monthSheets = sheets.filter((s) => ymOf(s.period_start) === ym).sort((a, b) => (a.status === b.status ? 0 : a.status === "sent" ? -1 : 1));
   const R = W.map((w) => {
     const es = entries.filter((e) => e.user_id === w.id);
     return {
@@ -421,6 +422,16 @@ export function Overview() {
               {subs.includes(r.w.id) ? <Pill cls="signed">✓ {t("sentBoss")}</Pill> : <Pill cls="draft">{t("monthNotSent")}</Pill>}
             </div>
           </button>
+        ))}
+      </div>
+      <h2>{t("allSheets")}</h2>
+      <div className="list">
+        {!monthSheets.length && <p className="sub">{t("noSheetsMonth")}</p>}
+        {monthSheets.map((s) => (
+          <Link key={s.id} className="card row" to={`/sheets/${s.site_id}/${s.period_start}?u=${s.user_id}`}>
+            <div className="grow"><b>{person(s.user_id)?.full_name}</b><small>{site(s.site_id)?.client_name} · {perLbl(s.period_start, s.period_end)}</small><br /><small>{fmt(Number(s.total_hours), lang)} h{s.signed_name ? ` · ${t("signedBy")} ${s.signed_name}` : ""}</small></div>
+            <Pill cls={s.status}>{t("st_" + s.status)}</Pill>
+          </Link>
         ))}
       </div>
       <h2>{t("bySite")}</h2>
