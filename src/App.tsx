@@ -67,7 +67,7 @@ function Shell() {
             <span /><span /><span /><i className="bl" /><i className="br" />{total > 0 && <em />}
           </button>
           <Link to="/" aria-label={t("home")} style={{ color: "inherit", textDecoration: "none", flex: "none" }}><Logo /></Link>
-          <Link className="wbtn" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} aria-label={t("bugTitle")} title={t("bugTitle")}><Wrench /></Link>
+          <Link className="wbtn" to={"/bugs?from=" + encodeURIComponent(loc.pathname)} aria-label={t("bugTitle")} title={t("bugTitle")}><Wrench size={24} /></Link>
         </div>
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>

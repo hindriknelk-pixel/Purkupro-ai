@@ -232,9 +232,13 @@ export const ST_LABEL: Record<string, string> = { ok: "st_ok", issue: "st_issue"
 
 /** Adjustable wrench: the "report a problem" button in the header and the hint on the home page. */
 export function Wrench({ size = 18 }: { size?: number }) {
+  // Classic adjustable wrench: open jaw, worm-screw window, long handle with a hanging hole.
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <g transform="rotate(45 12 12)"><path d="M10.3 20.3V10.2C8.1 9.6 6.6 8 6.6 5.9c0-1.6.8-2.9 2.1-3.7h1v3.5h4.6V3.2h1.2c1.2.7 1.9 1.6 1.9 2.7 0 2.1-1.5 3.7-3.7 4.3v10.1a1.7 1.7 0 0 1-3.4 0z" /><path d="M10.9 7.6h2.2" /><path d="M12 13v4.5" /></g>
+    <svg width={size} height={size} viewBox="3 3 42 42" aria-hidden="true">
+      <g transform="rotate(-38 24 24)" fill="currentColor">
+        <path fillRule="evenodd" d="M16 20.6 14 16 5.5 15.8 4 20 10 21.6 10 25 4.2 26.2 6.2 30.6 14.6 30.4 16.4 27.4 41.5 26.8a3.4 3.4 0 0 0 0-6.8Z M41.3 22a1.4 1.4 0 1 0 .01 0Z M11.6 22.1h3.2v4h-3.2Z" />
+        <path d="M11.6 23.4h3.2M11.6 24.8h3.2" stroke="currentColor" strokeWidth=".8" />
+      </g>
     </svg>
   );
 }

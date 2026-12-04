@@ -33,7 +33,7 @@ export function Home() {
       </div>
       <div className="stripe" style={{ margin: "0 -16px" }} />
       <div className="devnote">
-        <Link className="wi" to="/bugs?from=%2F" aria-label={t("bugTitle")}><Wrench size={16} /></Link>
+        <Link className="wi" to="/bugs?from=%2F" aria-label={t("bugTitle")}><Wrench size={22} /></Link>
         <div>
           <p>{t("inDevNote")}</p>
           {mach && <p>{t("addMachineNote")}</p>}
