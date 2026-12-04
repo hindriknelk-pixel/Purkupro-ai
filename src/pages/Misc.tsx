@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ClientPaper, Icon, Logo, SignaturePad } from "../components";
+import { ClientPaper, Icon, Logo, SignaturePad, Wrench } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
@@ -32,6 +32,13 @@ export function Home() {
         <div className="hi"><b>{t("hello")}, {me!.full_name.split(" ")[0]}</b><small>{dname(today(), lang, { weekday: "long", day: "numeric", month: "long" })}</small></div>
       </div>
       <div className="stripe" style={{ margin: "0 -16px" }} />
+      <div className="devnote">
+        <Link className="wi" to="/bugs?from=%2F" aria-label={t("bugTitle")}><Wrench size={16} /></Link>
+        <div>
+          <p>{t("inDevNote")}</p>
+          {mach && <p>{t("addMachineNote")}</p>}
+        </div>
+      </div>
       {logged !== null && <div className={"status " + (logged ? "ok" : "bad")}>{logged ? "✓" : "!"} {logged ? t("logged") : t("notLogged")}</div>}
       <div className="tiles">
         <Link className="tile y" to="/today"><Icon name="today" /><b>{t("quickLog")}</b></Link>
