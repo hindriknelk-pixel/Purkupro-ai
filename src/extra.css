@@ -72,3 +72,8 @@ main{padding-bottom:40px}
 .top .lang{-webkit-appearance:none;appearance:none;width:40px;padding:7px 0;text-align:center;text-align-last:center}
 .top .topr{gap:6px}
 @media (max-width:389px){.top .logo b{font-size:15px;letter-spacing:.04em;padding-right:16px}.top .logo img{width:36px;height:36px}.top{padding-left:12px;padding-right:12px}}
+
+/* Features that are not switched on yet: greyed, not tappable, small "in development" label. */
+.tile.off{opacity:.55;cursor:default;pointer-events:none}
+.tile.off small{display:block;margin-top:2px;font:600 12px/1.2 Archivo,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+h2 .indev{margin-left:8px;font:600 11px/1 Archivo,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 8px;vertical-align:middle}

@@ -4,7 +4,7 @@ import { Back, Icon, machineStatus, Photo, Pill, ST_LABEL } from "../components"
 import { useApp } from "../store";
 import { fn, sb, uploadPhoto } from "../lib/supabase";
 import { blobToBase64, fmt, shrink } from "../lib/util";
-import { isCar, mLabel, type AiMsg, type Issue, type Machine, type Note, type Profile } from "../lib/types";
+import { AI_ON, isCar, mLabel, type AiMsg, type Issue, type Machine, type Note, type Profile } from "../lib/types";
 
 /** Cars: only the office, mechanics, the person who added it and its users may change it (same rule as the database). */
 export const canEditCar = (m: Machine, me: Profile | null) =>
@@ -168,7 +168,7 @@ export function IssueCard({ i, showMachine }: { i: Issue; showMachine?: boolean 
           <button className="btn sm" onClick={() => setFixing(true)}>{t("markFixed")}</button>
         </div>
       ))}
-      {i.status !== "fixed" && (
+      {i.status !== "fixed" && AI_ON && (
         <button className="btn sm ghost" onClick={() => nav(`/machines/${i.machine_id}?ask=${encodeURIComponent(i.text)}#ai`)}>
           <Icon name="ai" style={{ width: 18, height: 18, verticalAlign: -3, marginRight: 6 }} />{t("askAbout")}
         </button>
@@ -317,8 +317,9 @@ export function MachineDetail() {
       <h2>{t("openIssuesH")}</h2>
       {open.length ? <div className="list">{open.map((i) => <IssueCard key={i.id} i={i} />)}</div> : <p className="sub">✓ {t("noIssues")}</p>}
 
-      <h2 id="ai" ref={aiRef}>{t("askAI")}</h2>
+      <h2 id="ai" ref={aiRef}>{t("askAI")}{!AI_ON && <small className="indev">{t("inDev")}</small>}</h2>
       <p className="sub">{t("aiSub")}</p>
+      {AI_ON && <>
       <div className="chat">
         {chat.map((c, n) => (
           <div key={c.id + n} style={{ display: "grid" }}>
@@ -340,6 +341,7 @@ export function MachineDetail() {
         <textarea placeholder={t("aiPh")} value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn dark" disabled={busy || !q.trim()} onClick={ask}>{t("aiSend")}</button>
       </div>
+      </>}
 
       <h2>{t("memory")}</h2>
       <p className="sub">{t("memSub")}</p>

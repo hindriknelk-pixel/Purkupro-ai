@@ -6,7 +6,7 @@ import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
 import { LANGS, type Lang } from "../lib/strings";
 import { translator } from "../lib/i18n";
-import { mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
+import { AI_ON, mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
@@ -43,7 +43,9 @@ export function Home() {
       <div className="tiles">
         <Link className="tile y" to="/today"><Icon name="today" /><b>{t("quickLog")}</b></Link>
         {mach && <Link className="tile k" to="/report"><Icon name="issues" /><b>{t("quickIssue")}</b></Link>}
-        {mach && <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>}
+        {mach && (AI_ON
+          ? <Link className="tile wide" to="/machines"><Icon name="ai" /><b>{t("quickAI")}</b></Link>
+          : <div className="tile wide off" aria-disabled="true"><Icon name="ai" /><div><b>{t("quickAI")}</b><small>{t("inDev")}</small></div></div>)}
       </div>
       {company && (<><h2>{t("chat")}</h2><div className="list"><RoomRowLink r={company} /></div></>)}
       {mach && (<>
