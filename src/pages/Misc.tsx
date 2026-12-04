@@ -384,6 +384,36 @@ export function Sign() {
   );
 }
 
+/** Worksites and their clients. Operators and mechanics add and fill these in too (the office is one person). */
+export function Sites() {
+  const { t, me, sites, toast, reload } = useApp();
+  const [n, setN] = useState({ name: "", client_name: "", client_email: "", sign_period: "month" });
+  const add = async () => {
+    const { error } = await sb.from("sites").insert({ ...n, name: n.name.trim(), company_id: me!.company_id, client_name: n.client_name.trim() || null, client_email: n.client_email.trim() || null });
+    toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("added"));
+    if (!error) { setN({ name: "", client_name: "", client_email: "", sign_period: "month" }); reload(); }
+  };
+  const inp = (k: "name" | "client_name" | "client_email", label: string, ph = "") => (
+    <><label className="f" htmlFor={"ns-" + k}>{label}</label><input type={k === "client_email" ? "email" : "text"} id={"ns-" + k} placeholder={ph} value={n[k]} onChange={(e) => setN({ ...n, [k]: e.target.value })} /></>
+  );
+  return (
+    <>
+      <h1>{t("sites")}</h1>
+      <p className="sub">{t("sitesSub")}</p>
+      <div className="list">{[...sites].sort((a, b) => Number(!!b.pending) - Number(!!a.pending) || a.name.localeCompare(b.name)).map((s) => <SiteRow key={s.id} s={s} />)}</div>
+      <div className="card" style={{ marginTop: 10 }}>
+        <b>{t("addSite")}</b>
+        {inp("name", t("siteName"), "Kamreerintie 3, Espoo")}
+        {inp("client_name", t("clientName"), "Aha-Best oy")}
+        {inp("client_email", t("clientEmail"))}
+        <label className="f" htmlFor="ns-p">{t("signPeriod")}</label>
+        <select id="ns-p" value={n.sign_period} onChange={(e) => setN({ ...n, sign_period: e.target.value })}><option value="half">{t("per_half")}</option><option value="month">{t("per_month")}</option></select>
+        <button className="btn dark" disabled={!n.name.trim()} onClick={add}>{t("addSite")}</button>
+      </div>
+    </>
+  );
+}
+
 /** One site in settings: shows its client, or "client missing" for a site a worker typed in. Office can edit it. */
 function SiteRow({ s }: { s: Site }) {
   const { t, toast, reload } = useApp();
