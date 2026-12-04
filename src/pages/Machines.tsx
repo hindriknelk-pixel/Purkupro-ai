@@ -18,6 +18,30 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
   const init = { name: m?.name ?? "", type: m?.type ?? "", serial: m?.serial ?? "", kind: m?.kind ?? (car ? "car" : "excav"), hours: m ? String(m.hours) : "", service_every: String(m?.service_every ?? (car ? 15000 : 500)), inspection_due: m?.inspection_due ?? "", vin: m?.vin ?? "", user_ids: m?.user_ids ?? [] };
   const [open, setOpen] = useState(!!m);
   const [f, setF] = useState(init);
+  const nav = useNavigate();
+  const [sure, setSure] = useState(false);
+  // Only the office, mechanics and developers may remove; it is hidden, not erased, so the history stays.
+  const canRemove = !!m && !!me && (me.role === "boss" || me.role === "mechanic" || !!me.is_dev);
+  const change = async (patch: Partial<Machine>, okKey: string, to: string) => {
+    const { data, error } = await sb.from("machines").update(patch).eq("id", m!.id).select("id");
+    if (error || !data?.length) return toast(t("error") + (error ? " (" + error.message + ")" : ""));
+    toast("✓ " + t(okKey));
+    reload();
+    onDone?.();
+    nav(to);
+  };
+  const extra = m && (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px dashed var(--line)" }}>
+      <button className="btn ghost" onClick={() => change(car ? { kind: "excav", service_every: 500 } : { kind: "car", service_every: 15000 }, "moved", "/machines/" + m.id)}>⇄ {t(car ? "moveToMachines" : "moveToCars")}</button>
+      {canRemove && (sure ? (
+        <>
+          <p className="note">{t(car ? "removeCarSure" : "removeSure")}</p>
+          <button className="btn red" onClick={() => change({ active: false }, "removed", car ? "/cars" : "/machines")}>🗑 {t("removeYes")}</button>
+          <button className="linkbtn" onClick={() => setSure(false)}>{t("cancel")}</button>
+        </>
+      ) : <button className="btn ghost" style={{ color: "var(--red)" }} onClick={() => setSure(true)}>🗑 {t(car ? "removeCar" : "removeMachine")}</button>)}
+    </div>
+  );
   const save = async () => {
     const h = +f.hours || 0;
     // Database columns are whole numbers up to about 2 billion; no machine or car gets near 5 million.
@@ -63,6 +87,7 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
       </div>
       <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t(m ? "saveBtn" : addL)}</button>
       <button className="linkbtn" style={{ marginTop: 8 }} onClick={() => (m ? onDone?.() : setOpen(false))}>{t("cancel")}</button>
+      {extra}
     </div>
   );
   return (
@@ -77,6 +102,7 @@ export function MachineForm({ m, onDone, car: carProp }: { m?: Machine; onDone?:
       {inp("service_every", t("serviceEvery"), "500", true)}
       <button className="btn dark" disabled={!f.name.trim()} onClick={save}>{t(m ? "saveBtn" : "addMachine")}</button>
       <button className="linkbtn" style={{ marginTop: 8 }} onClick={() => (m ? onDone?.() : setOpen(false))}>{t("cancel")}</button>
+      {extra}
     </div>
   );
 }
