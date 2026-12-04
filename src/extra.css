@@ -80,3 +80,4 @@ h2 .indev{margin-left:8px;font:600 11px/1 Archivo,sans-serif;letter-spacing:.06e
 /* People page: tap-to-call / WhatsApp / email links */
 .clinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .clinks a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main:has(.chatbar){padding-bottom:0}
