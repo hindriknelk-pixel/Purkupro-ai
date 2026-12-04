@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { savePdf, sheetPdfName } from "../lib/pdf";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, missingDays } from "../components";
 import { cache, useApp } from "../store";
@@ -306,15 +305,6 @@ export function SheetDetail() {
   const rows = entries.filter((e) => e.site_id === siteId && e.work_date >= start! && e.work_date <= end);
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
-  const paperRef = useRef<HTMLDivElement>(null);
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const pdf = async () => {
-    const el = paperRef.current?.querySelector(".paper") as HTMLElement | null;
-    if (!el) return;
-    setPdfBusy(true);
-    try { await savePdf(el, sheetPdfName(person(owner)?.full_name ?? "", start!, end), sheet?.signature_hash ? "Kuittauksen tunniste / Signature ID: " + sheet.signature_hash : undefined); } catch { toast(t("pdfFail")); }
-    setPdfBusy(false);
-  };
   if (!s || !company) return null;
   const preview = sheet ?? {
     period_start: start!, period_end: end, status: "sent" as const, signed_name: null, signed_at: null, signature_png: null,
@@ -349,8 +339,8 @@ export function SheetDetail() {
         <b>{s.client_name}</b>
         <Pill cls={st}>{t("st_" + st)}</Pill>
       </div>
-      <div ref={paperRef}><ClientPaper company={company} site={s.name} client={s.client_name ?? ""} worker={person(owner)?.full_name ?? ""} s={preview} /></div>
-      {st === "signed" && <button className="btn dark" disabled={pdfBusy} onClick={pdf}>⬇ {pdfBusy ? "…" : t("pdfSave")}</button>}
+      <ClientPaper company={company} site={s.name} client={s.client_name ?? ""} worker={person(owner)?.full_name ?? ""} s={preview} />
+      {st === "signed" && sheet?.sign_token && <a className="btn dark" href={`/api/sheet-pdf?token=${sheet.sign_token}`} target="_blank" rel="noopener">⬇ {t("pdfSave")}</a>}
       {owner === me!.id && st !== "signed" && (
         <button className="btn dark" disabled={busy || !rows.length} onClick={send}>{busy ? t("sending") : t("sendSign")}</button>
       )}

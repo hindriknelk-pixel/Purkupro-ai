@@ -59,3 +59,17 @@ ${link ? `<p><a href="${link}" style="display:inline-block;background:#F2E234;co
 
 export const body = (req) => (typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {});
 export const appUrl = (req) => (process.env.APP_URL || `https://${req.headers["x-forwarded-host"] || req.headers.host}`).replace(/\/$/, "");
+
+/** Loads a client sheet by its secret signing token, with the names shown on the paper. */
+export async function loadSheet(d, token) {
+  if (!/^[0-9a-f-]{36}$/i.test(token || "")) return null;
+  const [s] = await d.rest(`client_sheets?sign_token=eq.${q(token)}&select=*`);
+  if (!s) return null;
+  const [[c], [site], [w]] = await Promise.all([
+    d.rest(`companies?id=eq.${q(s.company_id)}&select=name,business_id,address`),
+    d.rest(`sites?id=eq.${q(s.site_id)}&select=name,client_name,client_email`),
+    d.rest(`profiles?id=eq.${q(s.user_id)}&select=full_name`),
+  ]);
+  const view = { company: c, site: site.name, client: site.client_name, worker: w.full_name, period_start: s.period_start, period_end: s.period_end, rows: s.rows, machines: s.machines, total_hours: Number(s.total_hours), status: s.status, signed_name: s.signed_name, signed_at: s.signed_at, signature_png: s.signature_png, signature_hash: s.signature_hash };
+  return { s, view, clientEmail: site.client_email };
+}

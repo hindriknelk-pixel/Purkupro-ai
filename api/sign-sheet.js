@@ -1,20 +1,7 @@
 // Public backend for the client's signing page: no login, the secret link token is the key.
 // GET ?token=... shows the sheet; POST {token, name, signature_png} signs it.
 import { createHash } from "node:crypto";
-import { body, db, q, sendMail, sheetHtml } from "./_sheet.js";
-
-async function load(d, token) {
-  if (!/^[0-9a-f-]{36}$/i.test(token || "")) return null;
-  const [s] = await d.rest(`client_sheets?sign_token=eq.${q(token)}&select=*`);
-  if (!s) return null;
-  const [[c], [site], [w]] = await Promise.all([
-    d.rest(`companies?id=eq.${q(s.company_id)}&select=name,business_id,address`),
-    d.rest(`sites?id=eq.${q(s.site_id)}&select=name,client_name,client_email`),
-    d.rest(`profiles?id=eq.${q(s.user_id)}&select=full_name`),
-  ]);
-  const view = { company: c, site: site.name, client: site.client_name, worker: w.full_name, period_start: s.period_start, period_end: s.period_end, rows: s.rows, machines: s.machines, total_hours: Number(s.total_hours), status: s.status, signed_name: s.signed_name, signed_at: s.signed_at, signature_png: s.signature_png, signature_hash: s.signature_hash };
-  return { s, view, clientEmail: site.client_email };
-}
+import { body, db, loadSheet as load, q, sendMail, sheetHtml } from "./_sheet.js";
 
 export default async function handler(req, res) {
   const d = db();
