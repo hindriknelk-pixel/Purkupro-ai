@@ -76,5 +76,8 @@ export default async function handler(req, res) {
     method: "PATCH", headers: { ...admin, Prefer: "return=minimal" },
     body: JSON.stringify(isPhone ? { phone: "+" + email.split("@")[0] } : { email }),
   }).catch(() => {});
+  await fetch(`${url}/rest/v1/profiles?id=eq.${uid}`, { // 0017_shown_role.sql
+    method: "PATCH", headers: { ...admin, Prefer: "return=minimal" }, body: JSON.stringify({ shown_role: role }),
+  }).catch(() => {});
   return res.status(200).json({ id: uid, email, password });
 }

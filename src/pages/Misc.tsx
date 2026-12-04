@@ -6,7 +6,7 @@ import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
 import { LANGS, type Lang } from "../lib/strings";
 import { translator } from "../lib/i18n";
-import { AI_ON, mLabel, usesMachines, type Profile, type Role, type Site } from "../lib/types";
+import { AI_ON, mLabel, pubRole, usesMachines, type Profile, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
 import { RoomRowLink, useRooms } from "./Chat";
 import { MachineForm } from "./Machines";
@@ -214,9 +214,9 @@ function ContactLinks({ p }: { p: Profile }) {
 
 function ContactEdit({ p, done }: { p: Profile; done: () => void }) {
   const { t, toast, reload } = useApp();
-  const [c, setC] = useState({ phone: p.phone || "", email: p.email || "" });
+  const [c, setC] = useState({ phone: p.phone || "", email: p.email || "", shown_role: pubRole(p) });
   const save = async () => {
-    const { error } = await sb.from("profiles").update({ phone: c.phone.trim() || null, email: c.email.trim() || null }).eq("id", p.id);
+    const { error } = await sb.from("profiles").update({ phone: c.phone.trim() || null, email: c.email.trim() || null, ...(p.is_dev ? { shown_role: c.shown_role } : {}) }).eq("id", p.id);
     toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
     if (!error) { reload(); done(); }
   };
@@ -226,6 +226,11 @@ function ContactEdit({ p, done }: { p: Profile; done: () => void }) {
       <input type="tel" id={"cp-" + p.id} value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} placeholder="+358 40 123 4567" />
       <label className="f" htmlFor={"ce-" + p.id}>{t("coEmail")}</label>
       <input type="email" id={"ce-" + p.id} value={c.email} onChange={(e) => setC({ ...c, email: e.target.value })} />
+      {p.is_dev && (<>
+        <label className="f" htmlFor={"cr-" + p.id}>{t("shownRole")}</label>
+        <select id={"cr-" + p.id} value={c.shown_role} onChange={(e) => setC({ ...c, shown_role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
+        <p className="note">{t("shownRoleNote")}</p>
+      </>)}
       <button className="btn dark" onClick={save}>{t("saveBtn")}</button>
     </div>
   );
@@ -246,7 +251,7 @@ export function Contacts() {
             <div key={p.id} className="card">
               <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
-                <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small style={{ display: "block" }}>{t("role_" + p.role)}</small></div>
+                <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small style={{ display: "block" }}>{t("role_" + pubRole(p))}{p.is_dev ? " · dev" : ""}</small></div>
                 {self && <button className="linkbtn" style={{ flex: "none" }} aria-label={t("coMine")} onClick={() => setEdit(!edit)}>{edit ? "▴" : "✎"}</button>}
               </div>
               {self && edit ? <ContactEdit p={p} done={() => setEdit(false)} /> : <ContactLinks p={p} />}
@@ -265,9 +270,12 @@ function PeopleList() {
   const [f, setF] = useState<{ role: Role; lang: Profile["lang"]; active: boolean; phone: string; email: string }>({ role: "worker", lang: "fi", active: true, phone: "", email: "" });
   const load = () => sb.from("profiles").select("*").order("full_name").then(({ data }) => setAll((data as Profile[]) ?? []));
   useEffect(() => { load(); }, [people]); // eslint-disable-line -- reload after Add person or an edit
-  const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: p.role, lang: p.lang, active: p.active, phone: p.phone || "", email: p.email || "" }); };
+  const edit = (p: Profile) => { setOpen(open === p.id ? null : p.id); setF({ role: pubRole(p), lang: p.lang, active: p.active, phone: p.phone || "", email: p.email || "" }); };
   const save = async (p: Profile) => {
-    const { error } = await sb.from("profiles").update({ ...f, phone: f.phone.trim() || null, email: f.email.trim() || null }).eq("id", p.id);
+    // A developer's real role is their "try the app as" switch; the office sets only what others see.
+    const { role, ...rest } = f;
+    const roles = p.is_dev ? { shown_role: role } : { role, shown_role: role };
+    const { error } = await sb.from("profiles").update({ ...rest, ...roles, phone: f.phone.trim() || null, email: f.email.trim() || null }).eq("id", p.id);
     toast(error ? t("error") + " (" + error.message + ")" : "✓ " + t("saved2"));
     if (!error) { setOpen(null); load(); reload(); }
   };
@@ -287,7 +295,7 @@ function PeopleList() {
           <div key={p.id} className="card" style={{ opacity: p.active ? 1 : 0.55 }}>
             <button className="row" onClick={() => edit(p)} style={{ all: "unset", display: "flex", gap: 12, alignItems: "center", width: "100%", cursor: "pointer" }}>
               <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
-              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + p.role)} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
+              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + pubRole(p))} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
               <span aria-hidden style={{ opacity: 0.6 }}>{open === p.id ? "▴" : "✎"}</span>
             </button>
             {open !== p.id && <ContactLinks p={p} />}
@@ -297,8 +305,8 @@ function PeopleList() {
                 <input type="tel" id={"pp-" + p.id} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="+358 40 123 4567" />
                 <label className="f" htmlFor={"pe-" + p.id}>{t("coEmail")}</label>
                 <input type="email" id={"pe-" + p.id} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-                <label className="f" htmlFor={"pr-" + p.id}>{t("role")}</label>
-                <select id={"pr-" + p.id} value={f.role} disabled={self} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
+                <label className="f" htmlFor={"pr-" + p.id}>{t(p.is_dev ? "shownRole" : "role")}</label>
+                <select id={"pr-" + p.id} value={f.role} disabled={self && !p.is_dev} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
                 <label className="f" htmlFor={"pl-" + p.id}>{t("peLang")}</label>
                 <select id={"pl-" + p.id} value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value as Profile["lang"] })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
                 {!self && (
@@ -308,7 +316,8 @@ function PeopleList() {
                   </label>
                 )}
                 {!self && !f.active && <p className="note">{t("peOffNote")}</p>}
-                {self && <p className="note">{t("peSelfNote")}</p>}
+                {p.is_dev && <p className="note">{t("shownRoleNote")}</p>}
+                {self && !p.is_dev && <p className="note">{t("peSelfNote")}</p>}
                 <button className="btn dark" onClick={() => save(p)}>{t("saveBtn")}</button>
               </div>
             )}
