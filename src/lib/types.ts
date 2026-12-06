@@ -4,7 +4,7 @@ export const mLabel = (m: { name: string; type: string | null }) => [m.name, m.t
 /** Everyone except regular workers uses machines and repairs. */
 export const usesMachines = (r: Role) => r !== "laborer";
 export type Company = { id: string; name: string; business_id: string | null; address: string | null };
-export type Profile = { id: string; company_id: string; full_name: string; role: Role; lang: "fi" | "et" | "en" | "ru"; active: boolean; is_dev?: boolean; last_seen?: string | null; first_seen?: string | null; phone?: string | null; email?: string | null; shown_role?: Role | null };
+export type Profile = { id: string; company_id: string; full_name: string; role: Role; lang: "fi" | "et" | "vro" | "en" | "ru"; active: boolean; is_dev?: boolean; last_seen?: string | null; first_seen?: string | null; phone?: string | null; email?: string | null; shown_role?: Role | null };
 /** The role colleagues see. A developer's real role changes when they try the app as another role. */
 export const pubRole = (p: Profile): Role => p.shown_role ?? p.role;
 export type Site = { id: string; name: string; client_name: string | null; client_email: string | null; sign_period: "half" | "month"; active: boolean; pending?: boolean; created_by?: string | null };

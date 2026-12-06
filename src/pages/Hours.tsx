@@ -4,6 +4,7 @@ import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, missingDays 
 import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
+import { taskName } from "../lib/i18n";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
 import { isOwn, mLabel, pubRole, usesMachines, type Entry, type Sheet } from "../lib/types";
 
@@ -130,7 +131,7 @@ export function Today() {
         </div>
         <label className="f">{t("task")}</label>
         <div className="chips">
-          {Object.keys(TASKS).map((k) => <button key={k} className={"chip" + (k === F.task ? " on" : "")} onClick={() => set({ task: k })}>{TASKS[k][lang]}</button>)}
+          {Object.keys(TASKS).map((k) => <button key={k} className={"chip" + (k === F.task ? " on" : "")} onClick={() => set({ task: k })}>{taskName(k, lang)}</button>)}
         </div>
         <input type="text" aria-label={t("taskOwn")} placeholder={t("taskOwn")} style={{ marginTop: 8 }} className={TASKS[F.task] ? "" : "filled"}
           value={TASKS[F.task] ? "" : F.task} maxLength={80}

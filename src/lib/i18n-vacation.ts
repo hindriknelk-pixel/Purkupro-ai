@@ -1,7 +1,7 @@
-import type { Lang } from "./strings";
+import type { BaseLang } from "./strings";
 
 // Vacation applications (Dec 3).
-export const VACATION: Record<Lang, Record<string, string>> = {
+export const VACATION: Record<BaseLang, Record<string, string>> = {
   en: {
     vacation: "Vacations", vaSub: "Apply for a vacation. The office approves it and you get a notification.", vaSubBoss: "Approve vacations and choose when you are reminded before someone leaves.",
     vaApply: "Apply for vacation", vaFrom: "First day", vaTo: "Last day", vaNote: "Note (optional)", vaNotePh: "E.g. summer vacation, family trip", vaSend: "Send application", vaSent: "Application sent",

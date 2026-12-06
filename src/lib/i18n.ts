@@ -1,8 +1,9 @@
-import { BASE, type Lang } from "./strings";
+import { BASE, TASKS, type BaseLang, type Lang } from "./strings";
 import { VACATION } from "./i18n-vacation";
+import { VORO, VORO_TASKS } from "./i18n-voro";
 
 // Strings that only the real app needs (login, office admin, sending, offline)
-const EXTRA: Record<Lang, Record<string, string>> = {
+const EXTRA: Record<BaseLang, Record<string, string>> = {
   en: {
     gallery: "Gallery", gallerySub: "Photos from sites and machines, shared with the whole company.", galPick: "Take or pick photos", galCaption: "What is in the photo? (optional)", galCaptionPh: "Before demolition, east wall", galSite: "Site", galMachine: "Machine", galUpload: "Add {n} to the gallery", galAdded: "Added to the gallery", galAllSites: "All sites", galAllMachines: "All machines", galEmpty: "No photos yet.", galSave: "Full size", galRemove: "Remove photo", galRemoved: "Photo removed",
     pwChange: "Change password", pwNew: "New password", pwAgain: "New password again", pwSave: "Save new password", pwShort: "Use at least 8 characters.", pwMismatch: "The two passwords are different.", pwOk: "Password changed", pushTitle: "Chat notifications", pushSub: "Get a notification on this phone when someone writes in your chats.", pushOn: "Turn on notifications", pushOff: "Turn off on this phone", pushOnOk: "Notifications are on", pushIsOn: "On for this phone. You get a notification when someone writes in your chats.", pushDenied: "Notifications were not allowed.", pushBlocked: "Notifications are blocked for this app. Allow them in the phone settings.", pushHome: "On iPhone, notifications work when the app is opened from the home screen icon.", pushFail: "Couldn't turn on notifications. Close the app fully, open it again from the home screen icon and try again.", pushWorking: "Turning on…", pushNotSetUp: "Notifications are not set up on the server yet. The developer needs to finish the setup.", pushSetupH: "Notification setup", pushSetupSub: "One-time setup. New keys are made on this phone. Copy each value to the place shown.", pushMakeKeys: "Make notification keys", pushStepVercel: "In Vercel: project purkupro-ai > Settings > Environment Variables. Add these three, then Deployments > Redeploy.", pushStepSql: "In Supabase SQL Editor: paste and Run (after the notifications update from the setup page).", pushStepDone: "Then open Chat and tap Turn on notifications. Others do the same on their phones.", copy: "Copy", copied: "Copied",
@@ -114,6 +115,12 @@ const EXTRA: Record<Lang, Record<string, string>> = {
 };
 
 export function translator(lang: Lang) {
-  return (k: string): string => VACATION[lang][k] ?? EXTRA[lang][k] ?? BASE[lang][k] ?? VACATION.en[k] ?? EXTRA.en[k] ?? BASE.en[k] ?? k;
+  const l: BaseLang = lang === "vro" ? "et" : lang;
+  const vro = lang === "vro" ? VORO : {};
+  return (k: string): string => vro[k] ?? VACATION[l][k] ?? EXTRA[l][k] ?? BASE[l][k] ?? VACATION.en[k] ?? EXTRA.en[k] ?? BASE.en[k] ?? k;
 }
+
+/** Name of a standard task in the reader's language. */
+export const taskName = (k: string, lang: Lang): string | undefined =>
+  lang === "vro" ? VORO_TASKS[k] ?? TASKS[k]?.et : TASKS[k]?.[lang];
 export type TFn = ReturnType<typeof translator>;
