@@ -21,7 +21,7 @@ const mins = (t: string) => {
 /** Paid hours from start/end/break, rounded to half hours. */
 export const hoursOf = (a: string, b: string, br: number) => Math.max(0, Math.round(((mins(b) - mins(a) - br) / 60) * 2) / 2);
 
-export const locale = (l: Lang) => (l === "en" ? "en-GB" : l);
+export const locale = (l: Lang) => (l === "en" ? "en-GB" : l === "vro" ? "et" : l);
 export const fmt = (n: number, l: Lang) => (Math.round(n * 10) / 10).toLocaleString(locale(l), { maximumFractionDigits: 1 });
 export const dname = (k: string, l: Lang, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(l), o).format(pk(k));
 export const mname = (ym: string, l: Lang) => new Intl.DateTimeFormat(locale(l), { month: "long", year: "numeric" }).format(pk(ym + "-01"));

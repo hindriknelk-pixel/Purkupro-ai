@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ICON } from "./lib/icons";
 import { photoUrl } from "./lib/supabase";
-import { TASKS } from "./lib/strings";
+import { taskName } from "./lib/i18n";
 import { fmt, isWeekday, lastDay, mname, pad, perLbl, today, ymAdd, ymOf } from "./lib/util";
 import { useApp } from "./store";
 import type { Company, Entry, Issue, Sheet } from "./lib/types";
@@ -99,7 +99,7 @@ export function MonthPaper({ name, ym, entries }: { name: string; ym: string; en
                 <tr key={k}>
                   <td>{d}{e.queued ? " ⟳" : ""}</td>
                   <td className="w">{(site(e.site_id)?.name ?? "").split(",")[0]}</td>
-                  <td className="w">{TASKS[e.task]?.[lang] ?? e.task}</td>
+                  <td className="w">{taskName(e.task, lang) ?? e.task}</td>
                   <td className="w">{e.start_time.slice(0, 5)}–<wbr />{e.end_time.slice(0, 5)}</td>
                   <td className="num">{fmt(Number(e.paid_hours), lang)}</td>
                 </tr>

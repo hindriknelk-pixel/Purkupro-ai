@@ -6,7 +6,7 @@
 import { randomInt } from "node:crypto";
 
 const ROLES = ["laborer", "worker", "mechanic", "boss"];
-const LANGS = ["fi", "et", "en", "ru"];
+const LANGS = ["fi", "et", "vro", "en", "ru"];
 // No look-alike letters (0/O, 1/l/I), so it's easy to type from a message.
 const ABC = "abcdefghjkmnpqrstuvwxyz23456789";
 // Same rules as src/lib/login.ts: a phone number becomes a hidden placeholder email.

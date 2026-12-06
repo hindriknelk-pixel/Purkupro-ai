@@ -1,8 +1,11 @@
-export type Lang = "fi" | "et" | "en" | "ru";
-export const LANGS: Lang[] = ["fi", "et", "en", "ru"];
-export const LANGN: Record<Lang, string> = { fi: "Finnish", et: "Estonian", en: "English", ru: "Russian" };
+/** Languages with a full dictionary. */
+export type BaseLang = "fi" | "et" | "en" | "ru";
+/** Võro (vro) is shown on top of Estonian. */
+export type Lang = BaseLang | "vro";
+export const LANGS: Lang[] = ["fi", "et", "vro", "en", "ru"];
+export const LANGN: Record<Lang, string> = { fi: "Finnish", et: "Estonian", vro: "Võro", en: "English", ru: "Russian" };
 // Strings carried over from the clickable preview
-export const BASE: Record<Lang, Record<string, string>> = {
+export const BASE: Record<BaseLang, Record<string, string>> = {
 en:{chat:"Chat",tab_month:"Month",tab_sheets:"Sheets",company:"Whole company",companySub:"Everyone at PurkuPro",siteChats:"Site chats",newChat:"New site chat",chatName:"Chat name",members:"Members",create:"Start chat",msgPh:"Write a message…",noMsgs:"No messages yet",started:"started the chat",translate:"Translate",chatSub:"Company and work-site chats.",onlyOffice:"Only the office can start new site chats.",otherSite:"Other, no site",home:"Home",today:"Today",month:"My month",sheets:"Client sheets",machines:"Machines",issues:"Repairs",overview:"Overview",
 hello:"Hello",quickLog:"Log today's hours",quickIssue:"Report a machine problem",quickAI:"Ask the repair assistant",logged:"Today is logged",notLogged:"Today is not logged yet",openIss:"Open repairs",
 todayH:"Log the day",todaySub:"Log it once, both sheets are made from it.",site:"Site",task:"Task",start:"Start",end:"End",brk:"Break",paid:"Paid hours",billed:"Client hours",same:"Client hours same as paid hours",why:"Why different?",machine:"Machine",noMachine:"No machine",save:"Save day",update:"Update day",saved:"Saved on phone. Syncs when there is signal.",offline:"Works without signal too",missing:"missing",
@@ -56,4 +59,4 @@ issueH:"Сообщить о неисправности",whatWrong:"Что не �
 is_open:"Новая",is_progress:"В ремонте",is_fixed:"Исправлено",take:"Начать ремонт",markFixed:"Отметить исправленным",fixNote:"Что сделано?",fixPh:"Запчасти, причина, советы на будущее",toMemory:"Сохранить и в память машины",fixedBy:"Исправил",reportedBy:"Сообщил",all:"Все",
 switchUser:"Кто пользуется приложением?",role_worker:"Машинист",role_mechanic:"Механик",role_boss:"Офис",reset:"Сбросить примерные данные",sample:"Просмотр с примерными данными. Сохраняется только на этом устройстве.",allSheets:"Все листы клиентам",onlyOpen:"Не подписаны",askAbout:"Спросить помощника об этом"}};
 
-export const TASKS: Record<string, Record<Lang, string>> = {purku:{fi:"Purku",et:"Lammutus",en:"Demolition",ru:"Снос"},lajittelu:{fi:"Lajittelu",et:"Sorteerimine",en:"Sorting",ru:"Сортировка"},kuormaus:{fi:"Kuormaus",et:"Laadimine",en:"Loading",ru:"Погрузка"},huolto:{fi:"Koneen huolto",et:"Masina hooldus",en:"Machine service",ru:"Обслуживание техники"},siirto:{fi:"Koneen siirto",et:"Masina transport",en:"Machine transfer",ru:"Перевозка техники"},halli:{fi:"Hallityöt",et:"Halli tööd",en:"Workshop work",ru:"Работа в цеху"}};
+export const TASKS: Record<string, Record<BaseLang, string>> = {purku:{fi:"Purku",et:"Lammutus",en:"Demolition",ru:"Снос"},lajittelu:{fi:"Lajittelu",et:"Sorteerimine",en:"Sorting",ru:"Сортировка"},kuormaus:{fi:"Kuormaus",et:"Laadimine",en:"Loading",ru:"Погрузка"},huolto:{fi:"Koneen huolto",et:"Masina hooldus",en:"Machine service",ru:"Обслуживание техники"},siirto:{fi:"Koneen siirto",et:"Masina transport",en:"Machine transfer",ru:"Перевозка техники"},halli:{fi:"Hallityöt",et:"Halli tööd",en:"Workshop work",ru:"Работа в цеху"}};
