@@ -3,6 +3,8 @@ export type BaseLang = "fi" | "et" | "en" | "ru";
 /** Võro (vro) is shown on top of Estonian. */
 export type Lang = BaseLang | "vro";
 export const LANGS: Lang[] = ["fi", "et", "vro", "en", "ru"];
+/** Short label in language pickers. Võro gets a * (machine-made translation). */
+export const langLabel = (l: string) => l.toUpperCase() + (l === "vro" ? "*" : "");
 export const LANGN: Record<Lang, string> = { fi: "Finnish", et: "Estonian", vro: "Võro", en: "English", ru: "Russian" };
 // Strings carried over from the clickable preview
 export const BASE: Record<BaseLang, Record<string, string>> = {

@@ -4,7 +4,7 @@ import { ClientPaper, Icon, Logo, SignaturePad, Wrench } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
-import { LANGS, type Lang } from "../lib/strings";
+import { LANGS, langLabel, type Lang } from "../lib/strings";
 import { translator } from "../lib/i18n";
 import { AI_ON, mLabel, pubRole, usesMachines, type Profile, type Role, type Site } from "../lib/types";
 import { IssueLink } from "./Hours";
@@ -88,7 +88,7 @@ export function Login() {
         <button className="btn dark" type="submit" disabled={usePw ? !loginEmail(email) : !email.includes("@")}>{usePw ? t("signIn") : t("sendLink")}</button>
         <button className="linkbtn" type="button" style={{ marginTop: 10 }} onClick={() => setUsePw(!usePw)}>{usePw ? t("useLink") : t("usePassword")}</button>
         {msg && <p className="note">{msg}</p>}
-        <div className="seg" style={{ marginTop: 14 }}>{LANGS.map((l) => <button type="button" key={l} className={"chip" + (l === lang ? " on" : "")} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
+        <div className="seg" style={{ marginTop: 14 }}>{LANGS.map((l) => <button type="button" key={l} className={"chip" + (l === lang ? " on" : "")} onClick={() => setLang(l)}>{langLabel(l)}</button>)}</div>
       </form>
     </div>
   );
@@ -160,7 +160,7 @@ export function People({ part = "settings" }: { part?: "people" | "settings" }) 
         <label className="f" htmlFor="iv-r">{t("role")}</label>
         <select id="iv-r" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
         <label className="f" htmlFor="iv-l">{t("peLang")}</label>
-        <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
+        <select id="iv-l" value={inv.lang} onChange={(e) => setInv({ ...inv, lang: e.target.value })}>{LANGS.map((l) => <option key={l} value={l}>{langLabel(l)}</option>)}</select>
         <button className="btn dark" disabled={adding || !inv.email.trim() || !inv.full_name.trim()} onClick={() => (loginEmail(inv.email) ? invite() : toast(t("badLogin")))}>{adding ? "…" : "＋ " + t("addPerson")}</button>
         <p className="note">{t("addPersonNote")}</p>
         <button className="btn ghost" disabled={!inv.full_name.trim()} onClick={() => shareWelcome()}>📲 {t("welShare")}</button>
@@ -295,7 +295,7 @@ function PeopleList() {
           <div key={p.id} className="card" style={{ opacity: p.active ? 1 : 0.55 }}>
             <button className="row" onClick={() => edit(p)} style={{ all: "unset", display: "flex", gap: 12, alignItems: "center", width: "100%", cursor: "pointer" }}>
               <span className="mico" style={{ width: 40, height: 40, borderRadius: "50%", fontWeight: 800, flex: "none" }}>{initials(p.full_name)}</span>
-              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + pubRole(p))} · {p.lang.toUpperCase()}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
+              <div className="grow"><b>{p.full_name}{self ? " · " + t("peYou") : ""}</b><small>{t("role_" + pubRole(p))} · {langLabel(p.lang)}{p.is_dev ? " · dev" : ""}{p.active ? "" : " · " + t("peOff")}</small>{p.active && <small style={{ display: "block", color: seen(p) === "on" ? "var(--ok)" : undefined }}>{seen(p) === "on" ? "● " + t("peOnline") : seen(p)}</small>}</div>
               <span aria-hidden style={{ opacity: 0.6 }}>{open === p.id ? "▴" : "✎"}</span>
             </button>
             {open !== p.id && <ContactLinks p={p} />}
@@ -308,7 +308,7 @@ function PeopleList() {
                 <label className="f" htmlFor={"pr-" + p.id}>{t(p.is_dev ? "shownRole" : "role")}</label>
                 <select id={"pr-" + p.id} value={f.role} disabled={self && !p.is_dev} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{(["laborer", "worker", "mechanic", "boss"] as Role[]).map((r) => <option key={r} value={r}>{t("role_" + r)}</option>)}</select>
                 <label className="f" htmlFor={"pl-" + p.id}>{t("peLang")}</label>
-                <select id={"pl-" + p.id} value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value as Profile["lang"] })}>{LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}</select>
+                <select id={"pl-" + p.id} value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value as Profile["lang"] })}>{LANGS.map((l) => <option key={l} value={l}>{langLabel(l)}</option>)}</select>
                 {!self && (
                   <label style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
                     <input type="checkbox" checked={!f.active} onChange={(e) => setF({ ...f, active: !e.target.checked })} style={{ width: 22, height: 22 }} />

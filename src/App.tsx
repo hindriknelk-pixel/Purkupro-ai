@@ -5,7 +5,7 @@ import { useApp } from "./store";
 import { sb } from "./lib/supabase";
 import { initials } from "./lib/util";
 import { Wrench } from "./components";
-import { LANGS, type Lang } from "./lib/strings";
+import { LANGS, langLabel, type Lang } from "./lib/strings";
 import { usesMachines, type Role } from "./lib/types";
 import { Month, Overview, SheetDetail, Sheets, Today, WorkerMonth } from "./pages/Hours";
 import { Issues, MachineDetail, Machines, NewIssue } from "./pages/Machines";
@@ -72,7 +72,7 @@ function Shell() {
         </div>
         <div className="topr">
           <select className="lang" aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-            {LANGS.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
+            {LANGS.map((l) => <option key={l} value={l}>{langLabel(l)}</option>)}
           </select>
           <button className="who" onClick={() => setProfile(true)} aria-label={t("settings")}><i>{initials(me!.full_name)}</i></button>
         </div>
