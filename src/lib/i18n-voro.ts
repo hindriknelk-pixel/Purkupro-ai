@@ -8,6 +8,12 @@ export const VORO: Record<string, string> = {
   // home
   hello: "Tere", quickLog: "Kiroda täämbädse tunniq üles", quickIssue: "Anna masina viast teedä", quickAI: "Küsü remondiabist",
   logged: "Täämbäne päiv om üles kirotõt", notLogged: "Täämbäst päivä viil üles kirotõt olõ-i", openIss: "Vallalidse remondiq",
+  // front page notes, settings
+  inDev: "tetäs viil", inDevNote: "Rakendus om viil tegemisen. Ku nät mõnd hädä, vaota mutrivõtmõ pääle ja anna teedä!",
+  addMachineNote: "Ku tiit tüüd PurkuPro masina pääl vai sõidat firma autoga, sis panõ masina andmõq rakendusõ sisse.",
+  bugTitle: "Anna hädäst teedä", pushTitle: "Jutuajamiste teedüssõq", pushSub: "Saat sinnä telefoni teedüse, ku kiäki kirotas su jutuajamiisi.",
+  pushOn: "Panõ teedüssõq käümä", pushOff: "Panõ selle telefoni pääl kinni", pushHome: "iPhone'i pääl tulõvaq teedüssõq, ku rakendus vallalõ tetäs kodoekraani ikoonist.",
+  pwChange: "Muuda salasõnna", devTitle: "Arendaja: proovi rakendust tõsõ rolli seen", devNote: "Muut su hindä rolli, nii nät sa tuud, midä tuu inemine näge. Vaheta egä kõrd tagasi Kontorihe.",
   // day form
   todayH: "Kiroda päiv üles", todaySub: "Kiroda üts kõrd, mõlõmba lehe tetäs tuust.", site: "Objekt", task: "Tüü",
   start: "Algus", end: "Lõpp", brk: "Vaheaig", paid: "Palgatunniq", billed: "Kliendile", same: "Kliendi tunniq omma samaq ku palgatunniq",
