@@ -48,6 +48,7 @@ export const VORO: Record<string, string> = {
   galSite: "Objekt", galMachine: "Masin", galUpload: "Panõ {n} pilti manu", galAdded: "Pildiq manu pant", galAllSites: "Kõik objektiq",
   galAllMachines: "Kõik masinaq", galEmpty: "Pilte viil olõ-i.", galSave: "Suur pilt", galRemove: "Kistuta pilt", galRemoved: "Pilt kistutõt",
   // everything else (Dec 6)
+  sheetNoMachine: "Nuil päivil olõ-i masinat valit. Ku tiit tüüd PurkuPro masinaga, valiq tuu päävä kirjutamisõn (Masin), sis tulõ tä lehe pääle.",
   chatName: "Jutuajamise nimi",
   members: "Liikmeq",
   create: "Nakka juttu ajama",

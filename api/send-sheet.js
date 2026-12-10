@@ -24,11 +24,11 @@ export default async function handler(req, res) {
     if (!rows.length) return res.status(400).json({ error: "noDays" });
     const total = rows.reduce((a, r) => a + r.hours, 0);
     const mids = [...new Set(days.map((x) => x.machine_id).filter(Boolean))];
-    const ms = mids.length ? await d.rest(`machines?id=in.(${mids.map(q).join(",")})&select=name`) : [];
+    const ms = mids.length ? await d.rest(`machines?id=in.(${mids.map(q).join(",")})&select=name,type`) : [];
 
     const [old] = await d.rest(`client_sheets?user_id=eq.${q(me.id)}&site_id=eq.${q(site.id)}&period_start=eq.${period_start}&select=id,status`);
     if (old?.status === "signed") return res.status(409).json({ error: "alreadySigned" });
-    const record = { company_id: me.company_id, user_id: me.id, site_id: site.id, period_start, period_end, status: "sent", rows, machines: ms.map((m) => m.name), total_hours: total, sent_at: new Date().toISOString(), sent_to: email || null, sign_token: crypto.randomUUID() };
+    const record = { company_id: me.company_id, user_id: me.id, site_id: site.id, period_start, period_end, status: "sent", rows, machines: ms.map((m) => [m.name, m.type].filter(Boolean).join(" ")), total_hours: total, sent_at: new Date().toISOString(), sent_to: email || null, sign_token: crypto.randomUUID() };
     const ret = { headers: { Prefer: "return=representation" } };
     const [sheet] = old
       ? await d.rest(`client_sheets?id=eq.${q(old.id)}`, { method: "PATCH", body: JSON.stringify(record), ...ret })
