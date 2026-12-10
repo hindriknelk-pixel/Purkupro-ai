@@ -294,7 +294,7 @@ function AllSheets() {
 export function SheetDetail() {
   const { siteId, start } = useParams();
   const u = new URLSearchParams(location.search).get("u");
-  const { t, me, site, person, company, toast } = useApp();
+  const { t, me, site, person, company, machine, toast } = useApp();
   const nav = useNavigate();
   const owner = u || me!.id;
   const { entries } = useEntries(owner, start!.slice(0, 7));
@@ -307,10 +307,12 @@ export function SheetDetail() {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   if (!s || !company) return null;
+  // Machines used on these days, named at the end of the sheet (rented with the operator).
+  const usedMachines = [...new Set(rows.map((r) => r.machine_id).filter(Boolean))].map((id) => machine(id)).filter(Boolean).map((m) => mLabel(m!));
   const preview = sheet ?? {
     period_start: start!, period_end: end, status: "sent" as const, signed_name: null, signed_at: null, signature_png: null,
     rows: rows.map((r) => ({ date: r.work_date, task: TASKS[r.task]?.fi ?? r.task, hours: Number(r.client_hours) })),
-    machines: [], total_hours: rows.reduce((a, r) => a + Number(r.client_hours), 0),
+    machines: usedMachines, total_hours: rows.reduce((a, r) => a + Number(r.client_hours), 0),
   };
   const st = sheet?.status ?? "draft";
   const send = async () => {
@@ -345,6 +347,7 @@ export function SheetDetail() {
       {owner === me!.id && st !== "signed" && (
         <button className="btn dark" disabled={busy || !rows.length} onClick={send}>{busy ? t("sending") : t("sendSign")}</button>
       )}
+      {!sheet && rows.length > 0 && !usedMachines.length && <p className="note">{t("sheetNoMachine")}</p>}
       {st !== "signed" && <p className="note">{t("emailTo")}: {s.client_email || "—"}</p>}
       {link && (
         <div className="card" style={{ marginTop: 12 }}>
