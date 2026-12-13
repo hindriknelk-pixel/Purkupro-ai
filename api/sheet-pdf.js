@@ -87,7 +87,7 @@ export default async function handler(req, res) {
     const name = `Tuntilappu ${v.worker} ${fiDate(v.period_start)}-${fiDate(v.period_end)}.pdf`.replace(/[\\/:*?"<>|]/g, "");
     const buf = Buffer.from(sheetPdf(v).output("arraybuffer"));
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `inline; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+    res.setHeader("Content-Disposition", `${req.query?.dl ? "attachment" : "inline"}; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`);
     res.setHeader("Cache-Control", "private, no-store");
     return res.status(200).send(buf);
   } catch (e) {

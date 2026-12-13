@@ -6,6 +6,55 @@ import { fmt, isWeekday, lastDay, mname, pad, perLbl, today, ymAdd, ymOf } from 
 import { useApp } from "./store";
 import type { Company, Entry, Issue, Sheet } from "./lib/types";
 
+/**
+ * Fetches a PDF and saves it: the share sheet on phones (Save to Files / Downloads / WhatsApp),
+ * a normal file download on computers. If that is blocked, shows an "open PDF" link to tap instead.
+ */
+export function PdfButton({ url, name, init, label, dark = true }: { url: string; name: string; init?: () => Promise<RequestInit>; label: string; dark?: boolean }) {
+  const { t, toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setOpen(null);
+    let blobUrl = "";
+    try {
+      const r = await fetch(url, init ? await init() : undefined);
+      if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+      const blob = new Blob([await r.arrayBuffer()], { type: "application/pdf" });
+      const file = new File([blob], name, { type: "application/pdf" });
+      blobUrl = URL.createObjectURL(blob);
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: name });
+          return;
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return;
+          setOpen(blobUrl); // share not allowed: let them tap a link instead
+          return;
+        }
+      }
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setOpen(blobUrl);
+    } catch (e) {
+      toast(t("pdfFail") + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button className={"btn " + (dark ? "dark" : "ghost")} disabled={busy} onClick={go}>{busy ? "…" : "⬇ " + label}</button>
+      {open && <p className="note" style={{ textAlign: "center" }}><a href={open} download={name} target="_blank" rel="noopener">📄 {t("pdfOpen")}: {name}</a></p>}
+    </>
+  );
+}
+
 /** Our own fixed SVG icons (never user content). */
 export const Icon = ({ name, style }: { name: string; style?: React.CSSProperties }) => (
   <span style={{ display: "inline-grid", ...style }} dangerouslySetInnerHTML={{ __html: ICON[name] ?? "" }} />
