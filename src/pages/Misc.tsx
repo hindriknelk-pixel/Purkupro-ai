@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ClientPaper, Icon, Logo, SignaturePad, Wrench } from "../components";
+import { ClientPaper, Icon, Logo, PdfButton, SignaturePad, Wrench } from "../components";
 import { useApp } from "../store";
 import { configured, fn, sb } from "../lib/supabase";
 import { dname, initials, today, perLbl } from "../lib/util";
@@ -368,7 +368,7 @@ export function Sign() {
               <><h1>{t("signH")}</h1><p className="sub">{s.company.name} · {perLbl(s.period_start, s.period_end)}</p></>
             )}
             <ClientPaper company={s.company} site={s.site} client={s.client} worker={s.worker} s={s} />
-            {s.status === "signed" && <a className="btn dark" href={`/api/sheet-pdf?token=${token}`} target="_blank" rel="noopener">⬇ {t("pdfSave")}</a>}
+            {s.status === "signed" && <PdfButton url={`/api/sheet-pdf?token=${token}`} name={`Tuntilappu ${s.worker} ${s.period_start}.pdf`.replace(/[\\/:*?"<>|]/g, "")} label={t("pdfSave")} />}
             {s.status !== "signed" && (
               <div className="card" style={{ marginTop: 14 }}>
                 <label className="f" htmlFor="c-name" style={{ marginTop: 0 }}>{t("yourName")}</label>

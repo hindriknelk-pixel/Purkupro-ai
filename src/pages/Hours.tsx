@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, missingDays } from "../components";
+import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, PdfButton, missingDays } from "../components";
 import { cache, useApp } from "../store";
 import { fn, sb } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
@@ -35,6 +35,15 @@ export function useEntries(userId: string | null | undefined, ym: string) {
 // Open on the current month, so a day saved today shows up straight away.
 // Last month is one tap back with the month arrows.
 const defaultMonth = () => ymOf(today());
+
+/** Monthly timesheet PDF (one person, or everyone with u = "all"), made by /api/month-pdf for the signed-in user. */
+function MonthPdf({ u, ym, name, label, dark }: { u: string; ym: string; name: string; label: string; dark?: boolean }) {
+  const init = async (): Promise<RequestInit> => {
+    const { data } = await sb.auth.getSession();
+    return { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify({ u, ym }) };
+  };
+  return <PdfButton url="/api/month-pdf" init={init} name={`Tunnileht ${name} ${ym}.pdf`.replace(/[\\/:*?"<>|]/g, "")} label={label} dark={dark} />;
+}
 // The office does payroll in the first week, so its overview opens on last month then.
 
 // ---------- Today ----------
@@ -198,6 +207,7 @@ export function Month() {
       <MonthNav ym={ym} setYm={setYm} />
       <MonthPaper name={me!.full_name} ym={ym} entries={entries} />
       <button className={"btn " + (sent ? "ghost" : "dark")} disabled={sent || !entries.length} onClick={send}>{sent ? "✓ " + t("sentBoss") : t("sendBoss")}</button>
+      {entries.length > 0 && <MonthPdf u={me!.id} ym={ym} name={me!.full_name} label={t("monthPdf")} dark={false} />}
     </>
   );
 }
@@ -343,7 +353,7 @@ export function SheetDetail() {
         <Pill cls={st}>{t("st_" + st)}</Pill>
       </div>
       <ClientPaper company={company} site={s.name} client={s.client_name ?? ""} worker={person(owner)?.full_name ?? ""} s={preview} />
-      {st === "signed" && sheet?.sign_token && <a className="btn dark" href={`/api/sheet-pdf?token=${sheet.sign_token}`} target="_blank" rel="noopener">⬇ {t("pdfSave")}</a>}
+      {sheet?.sign_token && <PdfButton url={`/api/sheet-pdf?token=${sheet.sign_token}`} name={`Tuntilappu ${person(owner)?.full_name ?? ""} ${sheet.period_start}.pdf`.replace(/[\\/:*?"<>|]/g, "")} label={t("pdfSave")} dark={st === "signed"} />}
       {owner === me!.id && st !== "signed" && (
         <button className="btn dark" disabled={busy || !rows.length} onClick={send}>{busy ? t("sending") : t("sendSign")}</button>
       )}
@@ -362,7 +372,7 @@ export function SheetDetail() {
 
 // ---------- Office overview ----------
 export function Overview() {
-  const { t, lang, me, people, sites, issues, site, person } = useApp();
+  const { t, lang, me, people, sites, issues, site, person, machine } = useApp();
   const [ym, setYm] = useState(() => ymOf(today()));
   const { entries } = useEntries(null, ym);
   const { sheets } = useSheets(null);
@@ -387,7 +397,7 @@ export function Overview() {
   const exportCsv = () => {
     // Generic payroll CSV (semicolon, comma decimals, UTF-8 BOM). Joosep import format to be matched later.
     const head = "tootaja;kuupaev;objekt;tellija;too;algus;lopp;paus_min;palgatunnid;kliendi_tunnid;pohjus;masin";
-    const lines = entries.map((e) => [person(e.user_id)?.full_name, e.work_date, site(e.site_id)?.name, site(e.site_id)?.client_name ?? "", TASKS[e.task]?.et ?? e.task, e.start_time.slice(0, 5), e.end_time.slice(0, 5), e.break_min, String(e.paid_hours).replace(".", ","), String(e.client_hours).replace(".", ","), e.reason ? t(e.reason) : "", ""].join(";"));
+    const lines = entries.map((e) => [person(e.user_id)?.full_name, e.work_date, site(e.site_id)?.name, site(e.site_id)?.client_name ?? "", TASKS[e.task]?.et ?? e.task, e.start_time.slice(0, 5), e.end_time.slice(0, 5), e.break_min, String(e.paid_hours).replace(".", ","), String(e.client_hours).replace(".", ","), e.reason ? t(e.reason) : "", e.machine_id && machine(e.machine_id) ? mLabel(machine(e.machine_id)!) : ""].map((v) => String(v ?? "").replace(/[;\n]/g, " ")).join(";"));
     const blob = new Blob(["﻿" + [head, ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -447,6 +457,7 @@ export function Overview() {
         </table>
       </div>
       <button className="btn dark" onClick={exportCsv} disabled={!entries.length}>{t("export")}</button>
+      {entries.length > 0 && <MonthPdf u="all" ym={ym} name="kõik" label={t("allPdf")} dark={false} />}
       <h2>{t("openIss")}</h2>
       <div className="list">{issues.filter((i) => i.status !== "fixed").map((i) => <IssueLink key={i.id} id={i.id} />)}</div>
     </>
@@ -455,13 +466,14 @@ export function Overview() {
 
 export function WorkerMonth() {
   const { uid, ym } = useParams();
-  const { person } = useApp();
+  const { t, person } = useApp();
   const nav = useNavigate();
   const { entries } = useEntries(uid!, ym!);
   return (
     <>
       <Back onClick={() => nav(-1)} />
       <MonthPaper name={person(uid!)?.full_name ?? ""} ym={ym!} entries={entries} />
+      <MonthPdf u={uid!} ym={ym!} name={person(uid!)?.full_name ?? ""} label={t("monthPdf")} />
     </>
   );
 }
