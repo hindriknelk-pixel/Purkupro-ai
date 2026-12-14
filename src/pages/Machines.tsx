@@ -439,7 +439,7 @@ export function NewIssue() {
         ) : (
           <label className="btn ghost sm" style={{ display: "inline-flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
             <Icon name="cam" style={{ width: 20, height: 20 }} />{t("addPhoto")}
-            <input type="file" accept="image/*" capture="environment" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const blob = await shrink(f); setImg({ blob, url: URL.createObjectURL(blob) }); } }} />
+            <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const blob = await shrink(f); setImg({ blob, url: URL.createObjectURL(blob) }); } }} />
           </label>
         )}
         <button className="btn dark" disabled={busy || text.trim().length < 3 || !mid} onClick={send}>{busy ? t("sending") : t("send")}</button>
