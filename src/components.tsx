@@ -4,6 +4,7 @@ import { photoUrl } from "./lib/supabase";
 import { taskName } from "./lib/i18n";
 import { fmt, isWeekday, lastDay, mname, pad, perLbl, today, ymAdd, ymOf } from "./lib/util";
 import { useApp } from "./store";
+import { Xmas } from "./Xmas";
 import type { Company, Entry, Issue, Sheet } from "./lib/types";
 
 /**
@@ -72,6 +73,7 @@ export const Logo = ({ big, menu }: { big?: boolean; menu?: boolean }) => {
       <span className="logo-badge">
         <img src="/badge.svg" alt="" />
       </span>
+      {big && <Xmas />}
       <b>PURKUPRO{withMenu && <span className="mtab"><i className="br" /><i className="bl" />{t("menu")}{m!.count > 0 && <em>{m!.count}</em>}</span>}</b>
     </>
   );

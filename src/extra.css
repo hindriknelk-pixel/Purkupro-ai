@@ -94,3 +94,12 @@ a.btn{text-decoration:none;box-sizing:border-box}
 .gal-info{color:#fff;max-width:560px;width:100%;margin:12px auto 0}.gal-info b{display:block;font-size:17px}.gal-info small{color:#ccc}
 .gal-actions{display:flex;gap:8px}.gal-actions .btn{flex:1}
 .gal-actions .btn.ghost{color:#fff;border-color:#fff6}
+/* Christmas decor on the big banner logo (src/Xmas.tsx, 1 Dec to 6 Jan). Delete this block with Xmas.tsx. */
+.logo.big{position:relative}
+.xmas{position:absolute;inset:0;pointer-events:none;z-index:3}
+.xmas-lights{position:absolute;left:-14px;top:-14px;width:calc(100% + 28px);height:auto;overflow:visible}
+.xmas-hat{position:absolute;left:-14px;top:-34px;width:78px;transform:rotate(-24deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+.xb{filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 6px currentColor);animation:xtw 2.2s ease-in-out infinite}
+@keyframes xtw{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.xb{animation:none}}
+.hero:has(.xmas){padding-top:34px}
