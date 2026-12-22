@@ -44,7 +44,7 @@ export const VORO: Record<string, string> = {
   offline: "Võrku olõ-i. Telefoni kirja pant, saadõtas ku võrk tulõ.", queued: "oot saatmist", sending: "Saada…",
   signOut: "Mineq vällä", myLanguage: "Mino kiil",
   // gallery
-  gallerySub: "Pildiq objektõlt ja masinilt, kõgõ firmalõ nätä.", galPick: "Tii vai vali pilte", galCaption: "Mis pildi pääl om? (ei olõ kohustuslik)",
+  gallerySub: "Pildiq objektõlt ja masinilt, kõgõ firmalõ nätä.", galPick: "Tii vai vali pilte", galCaption: "Märküs (ei olõ kohustuslik)", galWhere: "Objekt, kon pilt om tett (ei olõ kohustuslik)", galAddInfo: "Panõ objekt ja märküs manu", galOffline: "Võrku olõ-i. Proovi viil, ku võrk om.",
   galSite: "Objekt", galMachine: "Masin", galUpload: "Panõ {n} pilti manu", galAdded: "Pildiq manu pant", galAllSites: "Kõik objektiq",
   galAllMachines: "Kõik masinaq", galEmpty: "Pilte viil olõ-i.", galSave: "Suur pilt", galRemove: "Kistuta pilt", galRemoved: "Pilt kistutõt",
   // everything else (Dec 6)

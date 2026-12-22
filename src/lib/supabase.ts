@@ -40,6 +40,17 @@ export async function uploadPhoto(companyId: string, blob: Blob) {
   return path;
 }
 
+/** The id for a site name someone typed: reuses a site with the same name, else adds
+ *  it as pending for the office to complete. Call reload() afterwards. */
+export async function typedSiteId(typed: string, sites: { id: string; name: string }[], companyId: string): Promise<string> {
+  const name = typed.trim().replace(/\s+/g, " ");
+  const same = sites.find((s) => s.name.trim().toLowerCase() === name.toLowerCase());
+  if (same) return same.id;
+  const { data, error } = await sb.from("sites").insert({ company_id: companyId, name, pending: true }).select("id").single();
+  if (error || !data) throw error ?? new Error("add site");
+  return data.id;
+}
+
 /** A realtime channel with a unique name. supabase-js hands back the existing
  *  channel when a name is reused, and adding listeners to an already
  *  subscribed channel throws, which crashed the app when two screens listened
