@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, PdfButton, missingDays } from "../components";
 import { cache, useApp } from "../store";
-import { fn, sb } from "../lib/supabase";
+import { fn, sb, typedSiteId } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { taskName } from "../lib/i18n";
 import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
@@ -90,14 +90,13 @@ export function Today() {
     let site_id = F.site_id;
     if (newSite !== null && newSite.trim()) {
       // A typed site: reuse one with the same name, else add it for the office to complete.
-      const name = newSite.trim().replace(/\s+/g, " ");
-      const same = sites.find((s) => s.name.trim().toLowerCase() === name.toLowerCase());
-      if (same) site_id = same.id;
-      else {
-        if (!navigator.onLine) return toast(t("newSiteOffline"));
-        const { data, error } = await sb.from("sites").insert({ company_id: me!.company_id, name, pending: true }).select("id").single();
-        if (error || !data) { console.error("add site", error); return toast(t("error") + (error ? " " + error.message : "")); }
-        site_id = data.id;
+      const known = sites.some((s) => s.name.trim().toLowerCase() === newSite.trim().replace(/\s+/g, " ").toLowerCase());
+      if (!known && !navigator.onLine) return toast(t("newSiteOffline"));
+      try {
+        site_id = await typedSiteId(newSite, sites, me!.company_id);
+      } catch (err) {
+        console.error("add site", err);
+        return toast(t("error") + " " + ((err as Error).message || ""));
       }
       setNewSite(null);
       set({ site_id });
