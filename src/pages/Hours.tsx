@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ClientPaper, Icon, Logo, MonthNav, MonthPaper, Pill, Back, PdfButton, missingDays } from "../components";
 import { cache, useApp } from "../store";
 import { fn, sb, typedSiteId } from "../lib/supabase";
 import { TASKS } from "../lib/strings";
 import { taskName } from "../lib/i18n";
-import { dk, dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
+import { dname, fmt, hoursOf, isWeekday, lastDay, pad, perEnd, perLbl, periods, perStart, today, ymAdd, ymOf } from "../lib/util";
 import { isOwn, mLabel, pubRole, usesMachines, type Entry, type Sheet } from "../lib/types";
 
 /** A person's day entries for one month, with offline cache and queued days merged in. */
@@ -51,8 +51,10 @@ export function Today() {
   const { t, lang, me, sites, machines, saveEntry, toast, reload } = useApp();
   const [newSite, setNewSite] = useState<string | null>(null);
   const [sel, setSel] = useState(today());
-  const { entries: cur, refresh } = useEntries(me!.id, ymOf(sel));
-  const { entries: prev } = useEntries(me!.id, ymAdd(ymOf(sel), -1));
+  // The date strip covers this month and all of last month, whichever day is open.
+  const now = today(), thisYm = ymOf(now), lastYm = ymAdd(thisYm, -1);
+  const { entries: cur, refresh: refreshCur } = useEntries(me!.id, thisYm);
+  const { entries: prev, refresh: refreshPrev } = useEntries(me!.id, lastYm);
   const all = [...prev, ...cur];
   const ex = all.find((e) => e.work_date === sel);
   const last = all.filter((e) => e.work_date < sel).pop();
@@ -70,14 +72,21 @@ export function Today() {
   const client = own ? 0 : F.same ? paid : Math.min(Number(F.client_hours), paid);
   const set = (p: Partial<typeof F>) => setF((f) => ({ ...f, ...p }));
 
-  const strip = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - 6 + i);
-    const k = dk(d), done = all.some((e) => e.work_date === k);
+  // Opens at today (the right end); swipe back for earlier days.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (stripRef.current) stripRef.current.scrollLeft = stripRef.current.scrollWidth;
+  }, [now]);
+  const days = [lastYm, thisYm].flatMap((m) => Array.from({ length: m === thisYm ? +now.slice(8) : lastDay(m) }, (_, i) => `${m}-${pad(i + 1)}`));
+  const strip = days.map((k) => {
+    const done = all.some((e) => e.work_date === k);
     return (
-      <button key={k} className={`day ${done ? "done" : !isWeekday(k) ? "wk" : k < today() ? "miss" : ""} ${k === sel ? "sel" : ""}`} onClick={() => setSel(k)}>
-        {dname(k, lang, { weekday: "short" })}<b>{d.getDate()}</b>
-      </button>
+      <Fragment key={k}>
+        {k.endsWith("-01") && <span className="strip-m">{dname(k, lang, { month: "short" })}</span>}
+        <button className={`day ${done ? "done" : !isWeekday(k) ? "wk" : k < now ? "miss" : ""} ${k === sel ? "sel" : ""}`} onClick={() => setSel(k)}>
+          {dname(k, lang, { weekday: "short" })}<b>{+k.slice(8)}</b>
+        </button>
+      </Fragment>
     );
   });
 
@@ -110,7 +119,7 @@ export function Today() {
     try {
       const r = await saveEntry(e);
       toast(r === "saved" ? "✓ " + t("saved") : navigator.onLine ? t("notSent") : "✓ " + t("offline"));
-      refresh();
+      (ymOf(sel) === thisYm ? refreshCur : refreshPrev)();
     } catch {
       toast(t("error"));
     }
@@ -120,7 +129,7 @@ export function Today() {
     <>
       <h1>{t("todayH")}</h1>
       <p className="sub">{dname(sel, lang, { weekday: "long", day: "numeric", month: "long" })} · {t("todaySub")}</p>
-      <div className="strip">{strip}</div>
+      <div className="strip" ref={stripRef}>{strip}</div>
       <div className="card">
         <label className="f" htmlFor="f-site" style={{ marginTop: 0 }}>{t("site")}</label>
         <input type="text" id="f-site" autoComplete="off" className={newSite?.trim() ? "filled" : ""} placeholder={t("newSiteHint")}

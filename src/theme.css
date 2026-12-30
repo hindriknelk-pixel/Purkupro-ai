@@ -52,7 +52,10 @@ h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:24px 0 8px;text-transf
 .status{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;margin-top:14px;font-weight:600}
 .status.ok{background:var(--soft)}
 .status.bad{border:2px dashed var(--red);color:var(--red)}
-.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:4px 0 16px}
+/* Swipeable days: about six and a half fit, so the cut-off one shows there is more to the left. */
+.strip{display:flex;gap:5px;margin:0 -16px 12px;padding:5px 16px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.strip .day{flex:0 0 calc((100% - 30px)/6.5)}
+.strip-m{flex:none;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .day{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:5px 0 6px;text-align:center;cursor:pointer;font-size:12px;color:var(--mut);line-height:1.2}
 .day b{display:block;font:700 19px "Barlow Condensed",sans-serif;color:var(--ink)}
 .day.done{background:var(--y);border-color:var(--y);color:#111}.day.done b{color:#111}
@@ -62,6 +65,9 @@ h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:24px 0 8px;text-transf
 label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
 select,input[type=text],input[type=password],input[type=email],input[type=tel],input[type=time],input[type=number],textarea{width:100%;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);min-height:46px}
 textarea{min-height:84px;resize:vertical}
+/* iPhone draws time fields wider than their column unless the native look is off. */
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;height:48px}
+.three select{height:48px}
 .three{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1.5px solid var(--line);background:var(--field);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;min-height:40px}
