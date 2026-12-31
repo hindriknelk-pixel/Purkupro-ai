@@ -38,6 +38,21 @@ export async function sendMail(to, subject, html) {
   return r.ok;
 }
 
+/** Machine summary under the rows, with hours per machine and without one.
+ *  Sheets sent before rows carried a machine keep the plain "Kone" line. Same logic in src/components.tsx. */
+export function machineLines(s) {
+  const list = s.machines ?? [];
+  if (!list.length) return [];
+  if (!s.rows.some((r) => r.machine !== undefined)) return [["Kone:", `${list.join(", ")} (vuokrattu kuljettajan kanssa)`]];
+  const f = (n) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const sum = (m) => s.rows.filter((r) => (r.machine ?? null) === m).reduce((a, r) => a + Number(r.hours), 0);
+  const out = list.map((m) => ["Kone:", `${m}, ${f(sum(m))} h (vuokrattu kuljettajan kanssa)`]);
+  if (s.rows.some((r) => !r.machine)) out.push(["Ilman konetta:", `${f(sum(null))} h`]);
+  return out;
+}
+/** What a row says about the machine: its name, "ilman konetta", or nothing when the sheet has no machine info per day. */
+export const rowMachine = (s, r) => (s.machines?.length && r.machine !== undefined ? r.machine ?? "ilman konetta" : "");
+
 /** The TUNTILAPPU as email-safe HTML (client-facing, always Finnish). */
 export function sheetHtml(s, intro, link) {
   return `<div style="font-family:Arial,sans-serif;max-width:560px;color:#111">
@@ -48,9 +63,9 @@ export function sheetHtml(s, intro, link) {
 <div style="font-size:12px;color:#444">${esc(s.company.name)} (${esc(s.company.business_id)}), ${esc(s.company.address)}</div>
 <table style="margin-top:10px;font-size:14px"><tr><td><b>Työmaa</b></td><td>${esc(s.site)}</td></tr><tr><td><b>Työntekijä</b></td><td>${esc(s.worker)}</td></tr><tr><td><b>Jakso</b></td><td>${fiDate(s.period_start)}–${fiDate(s.period_end)}</td></tr></table>
 <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:14px"><tr style="border-bottom:2px solid #111"><th align="left">PVM</th><th align="left">Työtehtävä</th><th align="right">Työtunnit</th></tr>
-${s.rows.map((r) => `<tr style="border-bottom:1px solid #ccc"><td>${fiDate(r.date)}</td><td>${esc(r.task)}</td><td align="right">${String(r.hours).replace(".", ",")}</td></tr>`).join("")}
+${s.rows.map((r) => `<tr style="border-bottom:1px solid #ccc"><td>${fiDate(r.date)}</td><td>${esc(r.task)}${rowMachine(s, r) ? `<br><span style="font-size:12px;color:#666">${esc(rowMachine(s, r))}</span>` : ""}</td><td align="right">${String(r.hours).replace(".", ",")}</td></tr>`).join("")}
 <tr><td></td><td align="right"><b>Yhteensä</b></td><td align="right"><b>${String(s.total_hours).replace(".", ",")}</b></td></tr></table>
-${s.machines?.length ? `<p style="background:#fbf6b8;border-left:4px solid #111;padding:6px 8px;font-size:13px"><b>Kone:</b> ${s.machines.map(esc).join(", ")} (vuokrattu kuljettajan kanssa)</p>` : ""}
+${s.machines?.length ? `<p style="background:#fbf6b8;border-left:4px solid #111;padding:6px 8px;font-size:13px">${machineLines(s).map(([k, v]) => `<b>${k}</b> ${esc(v)}`).join("<br>")}</p>` : ""}
 <p><b>Tilaaja:</b> ${esc(s.client)}</p>
 ${s.status === "signed" ? `<p><b>Kuitattu:</b> ${esc(s.signed_name)}, ${esc(s.signed_at?.slice(0, 16).replace("T", " "))} UTC<br><span style="font-size:11px;color:#666">Tunniste ${esc(s.signature_hash)}</span></p>` : ""}
 ${link ? `<p><a href="${link}" style="display:inline-block;background:#F2E234;color:#111;padding:12px 18px;border-radius:8px;font-weight:700;text-decoration:none">Tarkista ja kuittaa tunnit</a></p><p style="font-size:12px;color:#666">Tiliä ei tarvita. Linkki: ${link}</p>` : ""}
