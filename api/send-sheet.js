@@ -20,15 +20,17 @@ export default async function handler(req, res) {
     const email = String(to || site.client_email || "").trim();
 
     const days = await d.rest(`day_entries?user_id=eq.${q(me.id)}&site_id=eq.${q(site.id)}&work_date=gte.${period_start}&work_date=lte.${period_end}&select=work_date,task,client_hours,machine_id&order=work_date`);
-    const rows = days.map((x) => ({ date: x.work_date, task: TASK_FI[x.task] ?? x.task, hours: Number(x.client_hours) }));
-    if (!rows.length) return res.status(400).json({ error: "noDays" });
-    const total = rows.reduce((a, r) => a + r.hours, 0);
+    if (!days.length) return res.status(400).json({ error: "noDays" });
     const mids = [...new Set(days.map((x) => x.machine_id).filter(Boolean))];
-    const ms = mids.length ? await d.rest(`machines?id=in.(${mids.map(q).join(",")})&select=name,type`) : [];
+    const ms = mids.length ? await d.rest(`machines?id=in.(${mids.map(q).join(",")})&select=id,name,type`) : [];
+    const label = new Map(ms.map((m) => [m.id, [m.name, m.type].filter(Boolean).join(" ")]));
+    // machine: null means the day was worked without one
+    const rows = days.map((x) => ({ date: x.work_date, task: TASK_FI[x.task] ?? x.task, hours: Number(x.client_hours), machine: label.get(x.machine_id) ?? null }));
+    const total = rows.reduce((a, r) => a + r.hours, 0);
 
     const [old] = await d.rest(`client_sheets?user_id=eq.${q(me.id)}&site_id=eq.${q(site.id)}&period_start=eq.${period_start}&select=id,status`);
     if (old?.status === "signed") return res.status(409).json({ error: "alreadySigned" });
-    const record = { company_id: me.company_id, user_id: me.id, site_id: site.id, period_start, period_end, status: "sent", rows, machines: ms.map((m) => [m.name, m.type].filter(Boolean).join(" ")), total_hours: total, sent_at: new Date().toISOString(), sent_to: email || null, sign_token: crypto.randomUUID() };
+    const record = { company_id: me.company_id, user_id: me.id, site_id: site.id, period_start, period_end, status: "sent", rows, machines: [...new Set(label.values())], total_hours: total, sent_at: new Date().toISOString(), sent_to: email || null, sign_token: crypto.randomUUID() };
     const ret = { headers: { Prefer: "return=representation" } };
     const [sheet] = old
       ? await d.rest(`client_sheets?id=eq.${q(old.id)}`, { method: "PATCH", body: JSON.stringify(record), ...ret })

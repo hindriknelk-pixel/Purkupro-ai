@@ -175,6 +175,19 @@ export function MonthPaper({ name, ym, entries }: { name: string; ym: string; en
 export type SheetLike = Pick<Sheet, "period_start" | "period_end" | "rows" | "machines" | "total_hours" | "status" | "signed_name" | "signed_at" | "signature_png">;
 
 /** Client sheet (TUNTILAPPU). Always Finnish: it goes to Finnish clients. */
+/** Machine summary under the rows, with hours per machine and without one.
+ *  Sheets sent before rows carried a machine keep the plain "Kone" line. Same logic in api/_sheet.js. */
+function machineLines(s: SheetLike): [string, string][] {
+  const list = s.machines ?? [];
+  if (!list.length) return [];
+  if (!s.rows.some((r) => r.machine !== undefined)) return [["Kone:", `${list.join(", ")} (vuokrattu kuljettajan kanssa)`]];
+  const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+  const sum = (m: string | null) => s.rows.filter((r) => (r.machine ?? null) === m).reduce((a, r) => a + Number(r.hours), 0);
+  const out: [string, string][] = list.map((m) => ["Kone:", `${m}, ${f(sum(m))} h (vuokrattu kuljettajan kanssa)`]);
+  if (s.rows.some((r) => !r.machine)) out.push(["Ilman konetta:", `${f(sum(null))} h`]);
+  return out;
+}
+
 export function ClientPaper({ company, site, client, worker, s }: { company: Pick<Company, "name" | "business_id" | "address">; site: string; client: string; worker: string; s: SheetLike }) {
   const f = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
   return (
@@ -196,13 +209,13 @@ export function ClientPaper({ company, site, client, worker, s }: { company: Pic
           <thead><tr><th>PVM</th><th>Työtehtävä</th><th className="num">Työtunnit</th></tr></thead>
           <tbody>
             {s.rows.map((r) => (
-              <tr key={r.date}><td>{+r.date.slice(8)}.{+r.date.slice(5, 7)}.</td><td className="w">{r.task}</td><td className="num">{f(r.hours)}</td></tr>
+              <tr key={r.date}><td>{+r.date.slice(8)}.{+r.date.slice(5, 7)}.</td><td className="w">{r.task}{s.machines?.length && r.machine !== undefined ? <><br /><small>{r.machine ?? "ilman konetta"}</small></> : null}</td><td className="num">{f(r.hours)}</td></tr>
             ))}
           </tbody>
           <tfoot><tr><td></td><td className="num">Yhteensä</td><td className="num">{f(Number(s.total_hours))}</td></tr></tfoot>
         </table>
       </div>
-      {s.machines?.length ? <div className="mach"><b>Kone:</b> {s.machines.join(", ")} (vuokrattu kuljettajan kanssa)</div> : null}
+      {s.machines?.length ? <div className="mach">{machineLines(s).map(([k, v]) => <div key={k + v}><b>{k}</b> {v}</div>)}</div> : null}
       <div className="signrow">
         <div><b>Tilaaja</b><br />{client}</div>
         <div>

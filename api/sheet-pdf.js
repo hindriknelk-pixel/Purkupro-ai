@@ -1,7 +1,7 @@
 // The client sheet as a real PDF file: GET /api/sheet-pdf?token=...
 // A plain link, so it works in every browser, also inside WhatsApp or mail apps.
 import { jsPDF } from "jspdf";
-import { db, fiDate, loadSheet } from "./_sheet.js";
+import { db, fiDate, loadSheet, machineLines, rowMachine } from "./_sheet.js";
 
 const num = (n) => String(Math.round(Number(n) * 10) / 10).replace(".", ",");
 
@@ -29,6 +29,8 @@ export function sheetPdf(s) {
   // rows
   y += 5;
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(10);
+  const perDay = (s.rows || []).some((r) => rowMachine(s, r)), M = L + 92; // machine column
+  if (perDay) pdf.text("Kone", M, y);
   pdf.text("PVM", L, y); pdf.text("Työtehtävä", L + 30, y); pdf.text("Työtunnit", R, y, { align: "right" });
   y += 2.5; pdf.setLineWidth(0.5); pdf.line(L, y, R, y);
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(10.5); pdf.setLineWidth(0.15); pdf.setDrawColor(190, 190, 190);
@@ -36,20 +38,28 @@ export function sheetPdf(s) {
     if (y > 250) { pdf.addPage(); y = 20; }
     y += 6.5;
     pdf.text(`${+r.date.slice(8)}.${+r.date.slice(5, 7)}.`, L, y);
-    pdf.text(String(r.task ?? "").slice(0, 70), L + 30, y);
+    const task = perDay ? pdf.splitTextToSize(String(r.task ?? ""), 58) : [String(r.task ?? "").slice(0, 70)];
+    const mach = perDay ? pdf.splitTextToSize(rowMachine(s, r), 58) : [];
+    pdf.text(task, L + 30, y);
+    if (mach.length) pdf.text(mach, M, y);
     pdf.text(num(r.hours), R, y, { align: "right" });
-    y += 2.5; pdf.line(L, y, R, y);
+    y += 2.5 + (Math.max(task.length, mach.length) - 1) * 4.5; pdf.line(L, y, R, y);
   }
   y += 8;
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(12);
   pdf.text("Yhteensä", R - 30, y, { align: "right" }); pdf.text(num(s.total_hours), R, y, { align: "right" });
   if (s.machines?.length) {
-    y += 7;
-    pdf.setFillColor(251, 246, 184); pdf.rect(L, y, R - L, 9, "F");
-    pdf.setFillColor(17, 17, 17); pdf.rect(L, y, 1.2, 9, "F");
-    pdf.setFontSize(10); pdf.text("Kone:", L + 4, y + 6);
-    pdf.setFont("helvetica", "normal"); pdf.text(`${s.machines.join(", ")} (vuokrattu kuljettajan kanssa)`, L + 16, y + 6);
-    y += 9;
+    const lines = machineLines(s), h = 3 + lines.length * 6;
+    y += 7; if (y + h > 282) { pdf.addPage(); y = 20; }
+    pdf.setFillColor(251, 246, 184); pdf.rect(L, y, R - L, h, "F");
+    pdf.setFillColor(17, 17, 17); pdf.rect(L, y, 1.2, h, "F");
+    pdf.setFontSize(10);
+    lines.forEach(([k, v], i) => {
+      pdf.setFont("helvetica", "bold"); pdf.text(k, L + 4, y + 6 + i * 6);
+      const w = pdf.getTextWidth(k);
+      pdf.setFont("helvetica", "normal"); pdf.text(v, L + 6 + w, y + 6 + i * 6);
+    });
+    y += h;
   }
   // client and signature
   y += 8; if (y > 240) { pdf.addPage(); y = 20; }

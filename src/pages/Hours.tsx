@@ -325,11 +325,12 @@ export function SheetDetail() {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState("");
   if (!s || !company) return null;
-  // Machines used on these days, named at the end of the sheet (rented with the operator).
-  const usedMachines = [...new Set(rows.map((r) => r.machine_id).filter(Boolean))].map((id) => machine(id)).filter(Boolean).map((m) => mLabel(m!));
+  // The machine of each day (null = without one). A machine removed from the list since then has no name here; the sent sheet names it.
+  const dayMachine = (r: Entry) => (r.machine_id ? (machine(r.machine_id) ? mLabel(machine(r.machine_id)!) : "PurkuPro kone") : null);
+  const usedMachines = [...new Set(rows.map(dayMachine).filter((m): m is string => !!m))];
   const preview = sheet ?? {
     period_start: start!, period_end: end, status: "sent" as const, signed_name: null, signed_at: null, signature_png: null,
-    rows: rows.map((r) => ({ date: r.work_date, task: TASKS[r.task]?.fi ?? r.task, hours: Number(r.client_hours) })),
+    rows: rows.map((r) => ({ date: r.work_date, task: TASKS[r.task]?.fi ?? r.task, hours: Number(r.client_hours), machine: dayMachine(r) })),
     machines: usedMachines, total_hours: rows.reduce((a, r) => a + Number(r.client_hours), 0),
   };
   const st = sheet?.status ?? "draft";
